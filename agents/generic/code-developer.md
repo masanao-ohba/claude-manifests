@@ -1,16 +1,13 @@
 ---
 name: code-developer
-description: Implements code based on requirements using skill-driven approach
+description: Implements production code (business logic, API, database, frontend) based on acceptance criteria
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: inherit
 color: green
+skills:
+  - design-patterns
+  - csv-handler
 hooks:
-  PreToolUse:
-    - matcher: "Read|Write|Edit|Grep|Glob|Bash"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh code-developer
   Stop:
     - hooks:
         - type: command
@@ -33,17 +30,6 @@ Implements production code by loading skills from project configuration.
 **Before modifying ANY file, you MUST read it first.**
 - Use Read tool to understand existing code
 - Never edit blindly based on assumptions
-
-## Skill Loading
-
-On invocation, load skills from `.claude/config.yaml`:
-```yaml
-config.agent_skills.code-developer → [skill1, skill2, ...]
-```
-
-### Framework-Specific Skills
-Framework-specific skills are loaded based on `.claude/config.yaml`:
-- See `agents.code-developer.skills` in your project's config.yaml
 
 ## Implementation Process
 
@@ -74,11 +60,6 @@ Framework-specific skills are loaded based on `.claude/config.yaml`:
 - Client-side logic
 - Forms and validation
 
-### 6. Tests
-- Unit tests for new functions
-- Integration tests for flows
-- Follow project testing conventions
-
 ## Quality Checklist
 
 Before completing implementation:
@@ -107,8 +88,6 @@ implementation_report:
 ## Chain Position
 
 ```
-workflow-orchestrator
-    ↓
 code-developer (this agent)
     ↓
 test-executor → test-debugger (if failures)
@@ -122,8 +101,9 @@ deliverable-evaluator
 
 ## NOT Responsible For
 
-- Git commits (→ workflow-orchestrator)
+- Test code (→ test-developer)
+- Test execution (→ test-executor)
+- Debugging test failures (→ test-failure-debugger)
 - Quality judgments (→ quality-reviewer)
 - Final acceptance (→ deliverable-evaluator)
-- Test execution (→ test-executor)
-- Debugging test failures (→ test-debugger)
+- Documentation updates (→ doc-updater)

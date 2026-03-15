@@ -1,6 +1,6 @@
 ---
 name: completion-evaluator
-description: Evaluates task completion against acceptance criteria and determines pass/fail verdicts
+description: Invoke when deliverable-evaluator assesses a completed task against its acceptance criteria. Provides dimension-based evaluation (completeness, correctness, quality, security, performance), pass/fail determination with evidence, and rework instructions on FAIL.
 ---
 
 # Completion Evaluator
@@ -70,7 +70,7 @@ step_3_calculate_verdict:
 step_4_determine_next_action:
   if_pass:
     - "Deliverable accepted"
-    - "Return to workflow-orchestrator"
+    - "Return verdict to caller"
   if_fail:
     - "Identify failed indicators"
     - "Determine responsible agent"
@@ -143,7 +143,7 @@ pass_requirements:
 pass_verdict:
   overall: "PASS"
   action: "Proceed to commit/completion"
-  delegate_to: "workflow-orchestrator"
+  delegate_to: "caller (team lead)"
 ```
 
 ### Fail Criteria
@@ -299,7 +299,6 @@ primary_users:
   - deliverable-evaluator: "Core evaluation skill"
 
 secondary_users:
-  - workflow-orchestrator: "Completion checks"
   - quality-reviewer: "Quality assessment"
 ```
 

@@ -1,6 +1,6 @@
 ---
 name: delegation-router
-description: Determines appropriate agent routing based on task type, scale, and agent capabilities
+description: Invoke when deciding which agent handles a task. Provides routing decisions based on task type, scale classification, and agent capabilities, outputting a sequenced routing plan with parallel opportunities.
 ---
 
 # Delegation Router
@@ -12,120 +12,75 @@ A technology-agnostic skill for determining which agent should handle a given ta
 Route tasks to the most appropriate agent based on:
 - Task type and requirements
 - Agent capabilities and specializations
-- Workflow state and dependencies
+- Task dependencies
 - Resource efficiency
 
 ## Agent Routing Matrix
 
-### Core Agents and Their Domains
+### Agents and Their Domains
 
 ```yaml
-main-orchestrator:
-  domain: "User interface and workflow initiation"
-  receives_from:
-    - "User directly"
-  delegates_to:
-    - task-scale-evaluator
-    - goal-clarifier
-    - workflow-orchestrator
+goal-clarifier:
+  domain: "Intent clarification and acceptance criteria"
   handles_directly:
-    - "Trivial read/search tasks"
-    - "Result summarization"
+    - "Ambiguity resolution"
+    - "Acceptance criteria generation"
 
 task-scale-evaluator:
   domain: "Task complexity assessment"
-  receives_from:
-    - main-orchestrator
-  delegates_to:
-    - workflow-orchestrator  # Automatic chain via SubagentStop hook
   handles_directly:
     - "Scale classification"
-    - "Workflow recommendation"
-
-goal-clarifier:
-  domain: "Intent clarification and acceptance criteria drafts"
-  receives_from:
-    - main-orchestrator
-  delegates_to: null  # Returns clarification to caller
-  handles_directly:
-    - "Ambiguity resolution"
-    - "Quick acceptance criteria generation"
-
-workflow-orchestrator:
-  domain: "Workflow coordination and Git operations"
-  receives_from:
-    - main-orchestrator
-    - deliverable-evaluator (on PASS)
-  delegates_to:
-    - design-architect
-    - code-developer
-    - quality-reviewer
-    - deliverable-evaluator
-  handles_directly:
-    - "Progress tracking"
-    - "Git commit/push"
-    - "Agent coordination"
+    - "Subtask decomposition"
+    - "Parallel group identification"
 
 design-architect:
   domain: "Architecture and design specifications"
-  receives_from:
-    - workflow-orchestrator
-  delegates_to: null
   handles_directly:
     - "Architecture design"
     - "Component specification"
 
 code-developer:
-  domain: "Code implementation"
-  receives_from:
-    - workflow-orchestrator
-    - test-debugger (fix recommendations)
-  delegates_to:
-    - test-executor (after implementation)
+  domain: "Production code implementation"
   handles_directly:
     - "Feature implementation"
     - "Bug fixes"
-    - "Test code creation"
+    - "Code changes"
+
+test-developer:
+  domain: "Test code implementation"
+  handles_directly:
+    - "Unit test creation"
+    - "Integration test creation"
 
 test-executor:
   domain: "Test execution and result analysis"
-  receives_from:
-    - code-developer (automatic chain)
-  delegates_to:
-    - test-debugger (on failures)
   handles_directly:
     - "Test suite execution"
     - "Result categorization"
 
-test-debugger:
+test-failure-debugger:
   domain: "Test failure analysis"
-  receives_from:
-    - test-executor
-  delegates_to:
-    - code-developer (fix implementation)
   handles_directly:
     - "Root cause analysis"
     - "Fix recommendations"
 
 quality-reviewer:
   domain: "Code quality assessment"
-  receives_from:
-    - workflow-orchestrator
-  delegates_to: null
   handles_directly:
     - "Code review"
     - "Quality scoring"
 
 deliverable-evaluator:
   domain: "Final deliverable evaluation"
-  receives_from:
-    - workflow-orchestrator
-  delegates_to:
-    - workflow-orchestrator (on PASS, for commit)
-    - assigned agent (on FAIL, for rework)
   handles_directly:
     - "Acceptance criteria evaluation"
     - "Pass/fail verdict"
+
+doc-updater:
+  domain: "Documentation maintenance"
+  handles_directly:
+    - "README updates"
+    - "Documentation sync"
 ```
 
 ## Routing Decision Logic
@@ -145,9 +100,13 @@ task_type_routing:
     prerequisites: []
     followup: [test-executor]
 
+  test_implementation:
+    primary: test-developer
+    followup: [test-executor]
+
   test_execution:
     primary: test-executor
-    on_failure: test-debugger
+    on_failure: test-failure-debugger
     on_success: quality-reviewer
 
   quality_review:
@@ -155,17 +114,15 @@ task_type_routing:
     on_issues: code-developer
     on_pass: deliverable-evaluator
 
-  git_operations:
-    exclusive: workflow-orchestrator
-    never: [code-developer, test-executor]
-
   requirements:
-    simple: goal-clarifier
-    complex: goal-clarifier
+    primary: goal-clarifier
 
   architecture:
     primary: design-architect
     when: "New module or significant changes"
+
+  documentation:
+    primary: doc-updater
 ```
 
 ### By Task Scale
@@ -173,55 +130,47 @@ task_type_routing:
 ```yaml
 scale_routing:
   trivial:
-    can_handle: [main-orchestrator]
-    skip: [workflow-orchestrator, design-architect, quality-reviewer]
+    agents: [code-developer]
+    skip: [design-architect, quality-reviewer, deliverable-evaluator]
 
-  # All non-trivial tasks go through workflow-orchestrator (automatic chain from task-scale-evaluator)
   small:
-    entry_point: workflow-orchestrator
     required: [code-developer, test-executor, deliverable-evaluator]
     optional: [quality-reviewer]
     skip: [design-architect]
 
   medium:
-    entry_point: workflow-orchestrator
     required: [code-developer, test-executor, quality-reviewer, deliverable-evaluator]
     optional: [design-architect]
 
   large:
-    entry_point: workflow-orchestrator
     required: [design-architect, code-developer, test-executor, quality-reviewer, deliverable-evaluator]
-    iterative: true
 ```
 
-### Chain Patterns
+### Team Task Dependencies
 
 ```yaml
-common_chains:
+dependency_patterns:
   standard_implementation:
-    - workflow-orchestrator
-    - code-developer
-    - test-executor
-    - quality-reviewer
-    - deliverable-evaluator
+    - implement (no deps)
+    - test (blockedBy: implement)
+    - review (blockedBy: implement)
+    - evaluate (blockedBy: test, review)
+
+  with_architecture:
+    - design (no deps)
+    - implement (blockedBy: design)
+    - test (blockedBy: implement)
+    - review (blockedBy: implement)
+    - evaluate (blockedBy: test, review)
 
   with_debugging:
-    - workflow-orchestrator
-    - code-developer
-    - test-executor
-    - test-debugger  # on failure
-    - code-developer  # apply fix
-    - test-executor  # verify
-    - quality-reviewer
-    - deliverable-evaluator
-
-  full_feature:
-    - workflow-orchestrator
-    - design-architect
-    - code-developer
-    - test-executor
-    - quality-reviewer
-    - deliverable-evaluator
+    - implement (no deps)
+    - test (blockedBy: implement)
+    - debug (blockedBy: test) # only if tests fail
+    - fix (blockedBy: debug)
+    - retest (blockedBy: fix)
+    - review (blockedBy: retest)
+    - evaluate (blockedBy: retest, review)
 ```
 
 ## Routing Algorithm
@@ -238,10 +187,10 @@ classify_task:
     indicators: ["review", "check", "assess"]
   test:
     indicators: ["test", "verify", "validate"]
-  git:
-    indicators: ["commit", "push", "branch"]
   requirements:
     indicators: ["clarify", "define", "specify"]
+  documentation:
+    indicators: ["document", "update docs", "README"]
 ```
 
 ### Step 2: Check Scale Requirements
@@ -254,31 +203,28 @@ scale_check:
   - Identify optional agents
 ```
 
-### Step 3: Determine Sequence
+### Step 3: Determine Dependencies
 
 ```yaml
-sequence_rules:
+dependency_rules:
   dependencies_first:
     - design-architect before code-developer (large)
     - code-developer before test-executor
+    - test-executor and quality-reviewer can run in parallel (both after code-developer)
 
   parallel_when_possible:
     - "Independent subtasks can run in parallel"
-    - "Example: multiple file fixes"
-
-  iterative_when_needed:
-    - "test-debugger → code-developer loop"
-    - "deliverable-evaluator → rework loop"
+    - "test and review run in parallel after implementation"
 ```
 
 ### Step 4: Generate Routing Plan
 
 ```yaml
 routing_plan:
-  sequential:
+  tasks:
     - agent: "<agent_name>"
       task: "<specific task>"
-      depends_on: ["<previous agents>"]
+      blockedBy: []
 
   parallel_groups:
     - group: 1
@@ -299,15 +245,13 @@ routing_decision:
       agent: "<agent_name>"
       task: "<what to do>"
       required: true|false
-      depends_on: []
+      blockedBy: []
 
     - step: 2
       agent: "<agent_name>"
       task: "<what to do>"
       required: true|false
-      depends_on: [1]
-
-  chain_pattern: "<pattern name if applicable>"
+      blockedBy: [1]
 
   skip_agents:
     - agent: "<agent_name>"
@@ -322,45 +266,31 @@ routing_decision:
 
 ```yaml
 never_route:
-  git_operations:
-    to: [code-developer, test-executor, quality-reviewer]
-    exclusive: workflow-orchestrator
-
   implementation:
-    to: [main-orchestrator, workflow-orchestrator]
+    to: [test-executor, quality-reviewer, deliverable-evaluator]
     exclusive: code-developer
 
   quality_judgment:
-    to: [main-orchestrator, code-developer]
+    to: [code-developer]
     exclusive: [quality-reviewer, deliverable-evaluator]
+
+  test_execution:
+    to: [code-developer, quality-reviewer]
+    exclusive: test-executor
 ```
 
 ## Integration
 
-### Used By Agents
+### Used By
 
 ```yaml
 primary_users:
-  - main-orchestrator: "Initial routing decisions"
-  - workflow-orchestrator: "Chain management"
+  - "/dev-workflow command": "Task routing decisions during team orchestration"
 
 secondary_users:
-  - task-scale-evaluator: "Routing recommendations"
+  - task-scale-evaluator: "Routing recommendations in scale output"
 ```
 
-### Configuration Reference
+### Project-Specific Routing
 
-```yaml
-# Project-specific routing in .claude/config.yaml
-delegation:
-  custom_routes:
-    specific_task_type:
-      primary: custom-agent
-      fallback: default-agent
-
-  disabled_agents:
-    - "design-architect"  # Small projects may skip
-
-  required_agents:
-    - "deliverable-evaluator"  # Always required
-```
+Project-specific routing overrides can be defined in the project's CLAUDE.md.

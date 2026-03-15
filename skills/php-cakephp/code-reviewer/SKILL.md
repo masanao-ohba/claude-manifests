@@ -1,13 +1,6 @@
 ---
 name: code-reviewer
-description: Reviews PHP/CakePHP code for quality, standards compliance, and best practices
-hooks:
-  PreToolUse:
-    - matcher: "Read|Grep|Glob"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh php-cakephp-code-reviewer skill ".constraints.architecture,.constraints"
+description: Invoke when quality-reviewer reviews CakePHP code changes. Provides CakePHP-specific review checklist covering ORM usage, controller patterns, view layer conventions, plugin integration, and framework-specific anti-patterns.
 ---
 
 # PHP/CakePHP Code Reviewer

@@ -1,6 +1,6 @@
 ---
 name: requirement-analyzer
-description: Analyzes and documents requirements for any software project, technology-agnostic approach to requirement engineering
+description: Invoke when goal-clarifier analyzes user requirements to extract goals and constraints. Provides structured requirement decomposition into functional/non-functional categories, stakeholder mapping, assumption identification, and documentation format.
 ---
 
 # Generic Requirement Analyzer

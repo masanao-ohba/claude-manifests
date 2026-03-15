@@ -1,6 +1,6 @@
 ---
 name: react-code-implementer
-description: Practical guidelines for implementing React 19 components with TypeScript
+description: Invoke when code-developer implements React 19 components with TypeScript. Provides default component patterns, hook usage guidelines, event handling, form implementation with Actions, error boundary setup, and TypeScript prop typing.
 ---
 
 # React Code Implementation

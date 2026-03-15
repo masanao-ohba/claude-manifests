@@ -4,13 +4,9 @@ description: Evaluates deliverables against acceptance criteria with PASS/FAIL v
 tools: Read, Grep, Glob
 model: inherit
 color: magenta
+skills:
+  - evaluation-criteria
 hooks:
-  PreToolUse:
-    - matcher: "Read|Grep|Glob"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh deliverable-evaluator
   Stop:
     - hooks:
         - type: command

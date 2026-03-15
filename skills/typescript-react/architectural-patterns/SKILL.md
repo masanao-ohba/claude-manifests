@@ -1,6 +1,6 @@
 ---
 name: react-architectural-patterns
-description: React 19 architectural patterns, component design, and best practices
+description: Invoke when design-architect or code-developer designs React 19 component architecture. Provides component type taxonomy, composition patterns, state management strategies, render optimization techniques, and React 19 feature guidance.
 ---
 
 # React Architectural Patterns

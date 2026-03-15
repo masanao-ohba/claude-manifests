@@ -49,11 +49,13 @@ make_progress_bar() {
 
 # Get color based on percentage (for colored output)
 # Returns: green (0-50), yellow (50-80), red (80-100)
+USAGE_HIGH=60
+USAGE_MEDIUM=40
 get_usage_color() {
     local pct=$1
-    if [[ $pct -ge 80 ]]; then
+    if [[ $pct -ge $USAGE_HIGH ]]; then
         echo "\033[38;2;239;68;68m"   # Red
-    elif [[ $pct -ge 50 ]]; then
+    elif [[ $pct -ge $USAGE_MEDIUM ]]; then
         echo "\033[38;2;251;191;36m"  # Yellow
     else
         echo "\033[38;2;74;222;128m"  # Green
@@ -141,7 +143,7 @@ if [[ "$TRACK_BLOCK_USAGE" == "true" ]]; then
                 # Fixed-width format: Xh XXm (e.g., "4h 30m", "0h 05m")
                 time_str=$(printf "%dh %02dm" "$hours" "$minutes")
                 if [[ "$USE_EMOJIS" == "true" ]]; then
-                    block_5h_display="⏱️ 5h ${progress_bar} ${five_hour_util_int}% (${time_str})"
+                    block_5h_display="🕔️ 5h ${progress_bar} ${five_hour_util_int}% (${time_str})"
                 else
                     block_5h_display="5h ${progress_bar} ${five_hour_util_int}% (${time_str})"
                 fi
@@ -219,7 +221,7 @@ if [[ "$api_duration_raw" =~ ^[0-9]+$ && "$api_duration_raw" -gt 0 && "$api_dura
 
     # Strict validation: only accept valid time formats (reject corrupted output)
     if [[ "$time_fmt" =~ ^[0-9]{1,2}:[0-5][0-9]:[0-5][0-9]$ ]] || [[ "$time_fmt" =~ ^[0-5][0-9]:[0-5][0-9]$ ]]; then
-        latency_display="⚡ ${time_fmt}"
+        latency_display="⌛️ ${time_fmt}"
     fi
 fi
 

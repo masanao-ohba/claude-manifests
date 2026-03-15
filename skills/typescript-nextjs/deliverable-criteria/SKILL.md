@@ -1,6 +1,6 @@
 ---
 name: nextjs-deliverable-criteria
-description: Quality gates and acceptance criteria for Next.js 15 App Router projects
+description: Invoke when deliverable-evaluator assesses Next.js 15 deliverables. Provides pre-deployment quality gates covering compilation, hydration correctness, Core Web Vitals thresholds, accessibility compliance, and App Router-specific acceptance criteria.
 ---
 
 # Next.js Deliverable Quality Gates

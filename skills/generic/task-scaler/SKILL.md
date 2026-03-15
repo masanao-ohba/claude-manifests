@@ -1,13 +1,6 @@
 ---
 name: task-scaler
-description: Evaluates task complexity and determines appropriate scale classification for workflow optimization
-hooks:
-  PreToolUse:
-    - matcher: "Read|Grep|Glob"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh task-scaler skill ".task_scaling.thresholds"
+description: Invoke when task-scale-evaluator classifies task complexity. Provides scale classification (trivial/small/medium/large) based on file count, dependency depth, and domain complexity, with subtask decomposition and parallel group identification.
 ---
 
 # Task Scaler
@@ -281,30 +274,12 @@ example:
 
 ## Integration
 
-### Used By Agents
+### Used By
 
 ```yaml
 primary_users:
   - task-scale-evaluator: "Core skill for scale assessment"
-  - main-orchestrator: "Workflow routing decisions"
-
-secondary_users:
-  - workflow-orchestrator: "Progress estimation"
-```
-
-### Configuration Reference
-
-```yaml
-# Project-specific scaling overrides in .claude/config.yaml
-task_scaling:
-  thresholds:
-    trivial_max: 5
-    small_max: 15
-    medium_max: 30
-
-  adjustments:
-    always_rai_for_scale: medium  # or large
-    max_direct_execution_lines: 10
+  - "/dev-workflow command": "Workflow routing decisions"
 ```
 
 ## Best Practices

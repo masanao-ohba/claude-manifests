@@ -5,35 +5,24 @@
   "hooks": {
     "SubagentStop": [
       {
-        "_comment": "Principle 3: Verify workflow-orchestrator completed mandatory chain",
-        "matcher": "workflow-orchestrator",
-        "hooks": [
-          {
-            "type": "prompt",
-            "once": true,
-            "prompt": "Before completing workflow-orchestrator, verify the MANDATORY chain was followed:\n\nRequired agents (in order):\n- [ ] code-developer - Implementation complete?\n- [ ] test-executor - Tests executed?\n- [ ] quality-reviewer - Code quality reviewed?\n- [ ] deliverable-evaluator - Evaluated against acceptance_criteria?\n\nIf ANY agent was skipped → respond {\"ok\": false, \"reason\": \"Missing agent: <name>\"}.\nIf all checks pass → respond {\"ok\": true} and return completion status with evaluation result (PASS/FAIL)."
-          }
-        ]
-      },
-      {
-        "_comment": "Principle 3: Verify goal-clarifier output quality",
+        "_comment": "Verify goal-clarifier output quality",
         "matcher": "goal-clarifier",
         "hooks": [
           {
             "type": "prompt",
             "once": true,
-            "prompt": "Verify goal clarity before returning:\n1. Are acceptance criteria SMART (Specific, Measurable, Achievable, Relevant)?\n2. Are there any remaining ambiguous requirements?\n3. Is the acceptance criteria measurable and verifiable?\n\nReturn the complete `task` object (including acceptance_criteria).\nThis task object will be passed through TSE → WO → DE unchanged."
+            "prompt": "Verify goal clarity before returning:\n1. Are acceptance criteria SMART (Specific, Measurable, Achievable, Relevant)?\n2. Are there any remaining ambiguous requirements?\n3. Is the acceptance criteria measurable and verifiable?\n\nReturn the complete `task` object (including acceptance_criteria).\nThis task object will be passed to task-scale-evaluator and then used for team task creation."
           }
         ]
       },
       {
-        "_comment": "Principle 3: Verify deliverable-evaluator provides verdict",
+        "_comment": "Verify deliverable-evaluator provides verdict",
         "matcher": "deliverable-evaluator",
         "hooks": [
           {
             "type": "prompt",
             "once": true,
-            "prompt": "Final deliverable evaluation:\nFor EACH acceptance criterion:\n1. Was it achieved? (PASS/FAIL)\n2. What evidence supports this?\n\nOverall verdict: PASS (all high-priority pass) or FAIL (any high-priority fails)\n\nROUTING:\n- If PASS → Return to workflow-orchestrator (deliverable accepted)\n- If FAIL → Specify which agent should fix what\n\nReturn: verdict, criteria_results, recommendations."
+            "prompt": "Final deliverable evaluation:\nFor EACH acceptance criterion:\n1. Was it achieved? (PASS/FAIL)\n2. What evidence supports this?\n\nOverall verdict: PASS (all high-priority pass) or FAIL (any high-priority fails)\n\nROUTING:\n- If PASS → Return verdict to caller for team cleanup\n- If FAIL → Specify which areas need fixes\n\nReturn: verdict, criteria_results, recommendations."
           }
         ]
       },
@@ -71,24 +60,18 @@
         ]
       },
       {
-        "_comment": "Verify task-scale-evaluator calls WO",
+        "_comment": "Verify task-scale-evaluator returns structured analysis",
         "matcher": "task-scale-evaluator",
         "hooks": [
           {
             "type": "prompt",
             "once": true,
-            "prompt": "You have completed the scale evaluation.\n\nCRITICAL: You MUST call workflow-orchestrator using Task tool.\nPass the ENTIRE `task` object (from goal-clarifier) along with your evaluation.\nThe task object contains acceptance_criteria needed by deliverable-evaluator.\n\nIf you have NOT called workflow-orchestrator → respond {\"ok\": false, \"reason\": \"Must call WO\"}.\nOtherwise → respond {\"ok\": true}."
+            "prompt": "You have completed the scale evaluation.\n\nVerify that you returned a complete analysis with:\n1. task_scale classification\n2. complexity_score\n3. subtasks with dependencies (for medium/large)\n4. parallel_groups (if applicable)\n5. The original task object unchanged\n\nIf the analysis is incomplete → respond {\"ok\": false, \"reason\": \"Missing: <field>\"}.\nOtherwise → respond {\"ok\": true}."
           }
         ]
       }
     ],
 
-    "SessionStart": [
-      {
-        "_comment": "Principle 1: Load project-specific configuration at session start",
-        "type": "command",
-        "command": "if [ -f .claude/config.yaml ]; then echo '--- Project Configuration ---'; cat .claude/config.yaml 2>/dev/null | head -50; fi"
-      }
-    ]
+    "SessionStart": []
   }
 }

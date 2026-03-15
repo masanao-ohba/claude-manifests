@@ -1,6 +1,6 @@
 ---
 name: requirement-analyzer
-description: Extends generic requirement analysis with PHP/CakePHP specific considerations and technical mappings
+description: Invoke when goal-clarifier analyzes requirements for CakePHP projects. Extends generic requirement analysis with CakePHP-specific technical mappings for controller routing, ORM associations, plugin dependencies, and middleware requirements.
 ---
 
 # PHP/CakePHP Requirement Analyzer

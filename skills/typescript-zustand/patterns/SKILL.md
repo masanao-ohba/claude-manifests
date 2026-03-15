@@ -1,6 +1,6 @@
 ---
 name: zustand-patterns
-description: Zustand patterns for predictable client-side state management
+description: Invoke when code-developer implements client-side state with Zustand. Provides store creation patterns, slice composition, middleware setup (persist, devtools), selector optimization, and React integration with shallow comparison.
 ---
 
 # Zustand State Management Patterns

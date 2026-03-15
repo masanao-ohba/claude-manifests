@@ -1,6 +1,6 @@
 ---
 name: evaluation-criteria
-description: Defines evaluation criteria and scoring methodologies for deliverable assessment
+description: Invoke when deliverable-evaluator needs scoring methodology for assessment. Provides evaluation dimensions (completeness, correctness, quality, security, performance), severity classification, pass/fail thresholds, and structured verdict output format.
 ---
 
 # Evaluation Criteria

@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Claude Code](https://img.shields.io/badge/Claude-Code-blueviolet)](https://claude.ai/code)
-[![Version](https://img.shields.io/badge/version-2.2.0-blue)](#)
+[![Version](https://img.shields.io/badge/version-3.0.0-blue)](#)
 [![Maintained](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](#)
 [![macOS](https://img.shields.io/badge/macOS-compatible-brightgreen)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#)
@@ -38,17 +38,10 @@ When using Claude Code for complex projects, you may face these challenges:
 # 1. Clone to ~/.claude/
 git clone https://github.com/your-repo/claude-orchestration.git ~/.claude
 
-# 2. Install yq (required for config loading)
-brew install yq
+# 2. Create CLAUDE.md for project-specific context
+# Add business rules, constraints, test commands, architecture decisions
 
-# 3. Create project configuration
-mkdir -p /path/to/your/project/.claude
-cp ~/.claude/templates/.claude/config.yaml /path/to/your/project/.claude/
-
-# 4. (Optional) Create CLAUDE.md for project-specific context
-# Add business rules, prohibited patterns, architecture decisions
-
-# 5. Start Claude Code
+# 3. Start Claude Code
 cd /path/to/your/project
 claude
 ```
@@ -60,9 +53,10 @@ That's it! Use `/dev-workflow` when you need the full orchestration system.
 | Feature | Description |
 |---------|-------------|
 | **On-Demand Workflow** | Invoke via `/dev-workflow` command - not always-on |
+| **Team Orchestration** | TeamCreate-based parallel execution with task dependencies |
 | **Skill-Based Adaptation** | Same agents work with PHP, TypeScript, React, etc. via loadable skills |
 | **Quality Gates** | Automatic code review and acceptance criteria verification |
-| **Project Rules as Config** | Define constraints in YAML, enforced automatically |
+| **Project Rules as Config** | Define constraints in CLAUDE.md, enforced automatically |
 | **Multi-Project Support** | One system, multiple projects with different tech stacks |
 
 ## Installation
@@ -70,11 +64,6 @@ That's it! Use `/dev-workflow` when you need the full orchestration system.
 ### Prerequisites
 
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) - Anthropic's CLI tool
-- **yq** - YAML processor (used by skills to read config)
-  ```bash
-  brew install yq   # macOS
-  # or: pip install yq
-  ```
 
 ### Setup
 
@@ -89,26 +78,15 @@ ls ~/.claude/skills/    # Should show skill definitions
 
 ## Getting Started
 
-### 1. Create project configuration
+### 1. Configure your project
 
-```bash
-mkdir -p /path/to/project/.claude
-cp ~/.claude/templates/.claude/config.yaml /path/to/project/.claude/config.yaml
-```
-
-### 2. Configure your project
-
-**`.claude/config.yaml`** - Machine-readable settings:
-- Agent skill assignments (defines your tech stack)
-- Test commands
-- Constraints as natural language rules
-
-**(Optional) `CLAUDE.md`** - Human-readable project context:
-- Business rules with reasons and code examples
-- Prohibited patterns with explanations
+Create a **`CLAUDE.md`** in your project root with:
+- Business rules and constraints
+- Test commands and execution instructions
 - Architecture decisions
+- Prohibited patterns with explanations
 
-### 3. Start Claude Code
+### 2. Start Claude Code
 
 ```bash
 cd /path/to/project
@@ -128,127 +106,101 @@ Requirements:
 ```
 
 The `/dev-workflow` command:
-1. Invokes the `main-orchestrator` agent
-2. Classifies and routes your request
-3. Enforces quality gates before completion
+1. Analyzes requirements and defines acceptance criteria
+2. Evaluates task scale and decomposes if needed
+3. Creates a team with task dependencies for execution
+4. Enforces quality gates before completion
 
 ## Configuration
 
-Configuration lives in `.claude/config.yaml`. Here's what each section does:
+Project-specific configuration is defined in your project's `CLAUDE.md`, which Claude Code natively reads at startup.
 
-| Section | Purpose | Example |
-|---------|---------|---------|
-| `agents.*` | Which skills each agent loads | `code-developer: [php/coding-standards]` |
-| `constraints.*` | Rules enforced during development | Natural language prohibitions |
-| `testing.*` | Test execution settings | Docker command, documentation path |
-| `git.*` | Git operation policy | auto/user_request_only/prohibited |
+### What to Put in CLAUDE.md
 
-### Example Configuration
+| Information | Example |
+|-------------|---------|
+| Architecture constraints | "Controller must not contain business logic." |
+| Testing rules | Test commands, prohibited patterns |
+| Coding standards | Framework-specific conventions |
+| Git policies | Commit format, push policy |
 
-```yaml
-# Define your tech stack via agent skills
-agents:
-  code-developer:
-    skills:
-      - php/coding-standards
-      - php-cakephp/code-implementer
+### Example CLAUDE.md
 
-# Project constraints (natural language rules)
-constraints:
-  architecture:
-    layers:
-      - "Controller must not contain business logic."
-    dependencies:
-      - "No circular dependencies between Models."
-  testing:
-    prohibited:
-      - "Do not mock production code."
+```markdown
+## Architecture
+- Controller must not contain business logic - delegate to Service or Model.
+- No circular dependencies between Models.
 
-# Git settings
-git:
-  operations:
-    commit: user_request_only
-    push: user_request_only
+## Testing
+- Test command: `docker compose run --rm web vendor/bin/phpunit`
+- Do not mock production code. Only mock external dependencies.
+
+## Git
+- Use conventional commit format
+- Do not push without explicit request
 ```
 
-### Where to Put Information
-
-| Information | Location | Required |
-|-------------|----------|----------|
-| Agent skill assignments | `.claude/config.yaml` | Yes |
-| Constraints as rules | `.claude/config.yaml` | Yes |
-| Test commands | `.claude/config.yaml` | Yes |
-| Business rules with code examples | `CLAUDE.md` (optional) | No |
-
-**Config loading behavior (without settings.json):**
-- Agents invoke a PreToolUse hook to read `.claude/config.yaml` and load **agent↔skill mappings**.
-- Skill-specific customization values in `.claude/config.yaml` are read by **skill hooks** when that skill runs, using the same loader with `scope=skill`.
-- If `.claude/config.yaml` or `yq` is missing, the hook logs a warning and continues without blocking.
+Agent-skill bindings are declared in agent definition frontmatter (`skills:` field), not in project configuration.
 
 ## Architecture Overview
 
-The orchestration system is invoked via the `/dev-workflow` command. This triggers the `main-orchestrator` agent which coordinates the workflow below.
+The orchestration system is invoked via the `/dev-workflow` command. The main agent follows the command instructions to coordinate the workflow below.
 
 ```mermaid
 flowchart TD
-    subgraph Entry["🚪 Entry Layer"]
-        A[User Request] --> B0[main-orchestrator]
-        B0 --> B[quick-classifier]
-    end
-
-    subgraph Analysis["🔍 Analysis Layer"]
-        B --> C{Trivial?}
-        C -->|Yes| D[main-orchestrator<br/>Direct Execution]
-        C -->|No| G[goal-clarifier]
+    subgraph Analysis["🔍 Analysis Phase"]
+        A[User Request] --> B["/dev-workflow"]
+        B --> G[goal-clarifier]
         G --> H{Needs<br/>Clarification?}
-        H -->|Yes| I[main-orchestrator<br/>Ask User]
+        H -->|Yes| I[AskUserQuestion]
         I --> G
         H -->|No| J[task-scale-evaluator]
     end
 
-    subgraph Implementation["⚙️ Implementation Layer"]
-        J -->|task object| M[workflow-orchestrator]
-        M --> L[code-developer]
-        L --> N[test-executor]
+    subgraph Execution["⚙️ Execution Phase"]
+        J -->|trivial| D[Direct Task<br/>code-developer]
+        J -->|non-trivial| TC[TeamCreate]
+        TC --> TK[TaskCreate with deps]
+        TK --> L[code-developer]
+        TK --> N[test-executor]
+        TK --> Q[quality-reviewer]
         N --> O{Tests Pass?}
         O -->|No| P[test-failure-debugger]
         P --> L
     end
 
-    subgraph Quality["✅ Quality Layer"]
-        O -->|Yes| Q[quality-reviewer]
-        Q --> R[deliverable-evaluator]
+    subgraph Evaluation["✅ Evaluation Phase"]
+        O -->|Yes| R[deliverable-evaluator]
+        Q --> R
         R --> S{Criteria<br/>Met?}
-        S -->|No| L
+        S -->|No| FIX[Create fix tasks]
+        FIX --> L
     end
 
-    subgraph Report["📋 Report Layer"]
-        S -->|Yes| T[main-orchestrator<br/>Report Results]
-        D --> T
-        T --> U[Complete]
+    subgraph Cleanup["📋 Cleanup Phase"]
+        S -->|Yes| TD[TeamDelete]
+        D --> U[Complete]
+        TD --> U
     end
 
-    style Entry fill:#e3f2fd,stroke:#1976d2
     style Analysis fill:#fff8e1,stroke:#f9a825
-    style Implementation fill:#e8f5e9,stroke:#388e3c
-    style Quality fill:#fce4ec,stroke:#c2185b
-    style Report fill:#f3e5f5,stroke:#7b1fa2
+    style Execution fill:#e8f5e9,stroke:#388e3c
+    style Evaluation fill:#fce4ec,stroke:#c2185b
+    style Cleanup fill:#f3e5f5,stroke:#7b1fa2
 ```
 
-**Data Flow**: `task` object (with `acceptance_criteria`) flows through GC → TSE → WO → DE via prompt.
+**Data Flow**: `task` object (with `acceptance_criteria`) flows from GC → TSE → TeamCreate tasks → DE.
 
 ### How It Works
 
 When you invoke `/dev-workflow`:
 
-1. **Entry**: Your request is handled by `main-orchestrator` agent
-2. **Classification**: `quick-classifier` determines if request is trivial or complex
-3. **Triage**: Trivial tasks execute directly; complex ones go through `goal-clarifier` (which defines `task` with `acceptance_criteria`)
-4. **Implementation**: `task-scale-evaluator` passes `task` object to `workflow-orchestrator`, which manages `code-developer` → `test-executor`
-5. **Quality**: `quality-reviewer` checks code, `deliverable-evaluator` extracts `acceptance_criteria` from `task` and verifies
-6. **Report**: Results returned to you
+1. **Analysis**: `goal-clarifier` defines `task` with `acceptance_criteria`, then `task-scale-evaluator` classifies scale and decomposes into subtasks
+2. **Execution**: For non-trivial tasks, creates a team via `TeamCreate` with task dependencies (`implement → test → review → evaluate`). Agents work as teammates, claiming tasks from the shared task list
+3. **Quality**: `quality-reviewer` checks code, `deliverable-evaluator` verifies `acceptance_criteria`
+4. **Cleanup**: On PASS, teammates are shut down and team is deleted. On FAIL, fix tasks are created and the cycle repeats
 
-**Note**: If `goal-clarifier` needs user input, it returns to `main-orchestrator` with questions; MO asks user and resumes GC.
+**Trivial tasks** skip team creation and use direct `Task(code-developer)` delegation.
 
 **Without `/dev-workflow`**: Claude Code operates in direct execution mode with full tool access.
 
@@ -272,23 +224,23 @@ When you invoke `/dev-workflow`:
 |-------|----------------|--------|
 | quick-classifier | Request classification | Direct execution eligibility |
 | goal-clarifier | Requirement analysis | Acceptance criteria definition |
-| main-orchestrator | Task routing | Delegate to appropriate agents |
-| task-scale-evaluator | Complexity assessment | Simple/complex determination |
+| task-scale-evaluator | Complexity assessment | Scale classification, decomposition |
 | design-architect | Architecture design | Technical design and patterns |
 | code-developer | Code implementation | Write code following skills |
+| test-developer | Test implementation | Write test code |
 | test-strategist | Test planning | Test strategy and case design |
 | test-executor | Test execution | Run tests and determine pass/fail |
 | test-failure-debugger | Failure analysis | Root cause investigation |
 | quality-reviewer | Quality review | Code quality and security check |
 | deliverable-evaluator | Acceptance verification | Match against criteria |
-| workflow-orchestrator | Workflow coordination | Multi-agent collaboration |
+| doc-updater | Documentation | Update docs and READMEs |
 
 </details>
 
 <details>
-<summary><strong>Skill Reference (37 skills)</strong></summary>
+<summary><strong>Skill Reference (39 skills)</strong></summary>
 
-### Generic Skills (12)
+### Generic Skills (14)
 
 | Skill | Description |
 |-------|-------------|
@@ -299,10 +251,12 @@ When you invoke `/dev-workflow`:
 | deliverable-validator | Deliverable validation rules |
 | design-patterns | SOLID, DRY, KISS patterns |
 | evaluation-criteria | Final evaluation standards |
+| failure-analysis | Test failure classification and root cause patterns |
 | git-operator | Git operation patterns |
 | requirement-analyzer | Requirement analysis patterns |
 | task-scaler | Task complexity evaluation |
-| test-implementer | Test implementation patterns |
+| test-execution | Test execution strategy and result reporting |
+| test-patterns | Test code implementation patterns |
 | workflow-patterns | Workflow coordination patterns |
 
 ### PHP Skills (3)
@@ -346,37 +300,29 @@ When you invoke `/dev-workflow`:
 
 ### Agent Hooks
 
-| Agent | SessionStart | PreToolUse | SubagentStop | Stop |
-|-------|:------------:|:----------:|:------------:|:----:|
-| quick-classifier | - | - | - | - |
-| goal-clarifier | - | - | ✅️ | - |
-| main-orchestrator | - | - | - | ✅️ |
-| task-scale-evaluator | - | - | ✅️ | - |
-| design-architect | - | - | ✅️ | - |
-| code-developer | - | ✅️ | ✅️ | - |
-| test-strategist | - | - | ✅️ | - |
-| test-executor | - | - | ✅️ | - |
-| test-failure-debugger | - | - | ✅️ | - |
-| quality-reviewer | - | - | ✅️ | - |
-| deliverable-evaluator | ✅️ | ✅️ | ✅️ | - |
-| workflow-orchestrator | - | - | ✅️ | - |
+| Agent | PreToolUse | SubagentStop | Stop |
+|-------|:----------:|:------------:|:----:|
+| quick-classifier | - | - | - |
+| goal-clarifier | - | ✅️ | - |
+| task-scale-evaluator | - | ✅️ | ✅️ |
+| design-architect | - | ✅️ | - |
+| code-developer | - | ✅️ | ✅️ |
+| test-developer | - | - | - |
+| test-executor | - | ✅️ | ✅️ |
+| test-failure-debugger | - | ✅️ | - |
+| quality-reviewer | - | ✅️ | ✅️ |
+| deliverable-evaluator | - | ✅️ | ✅️ |
+| doc-updater | - | - | - |
 
-### Skill Hooks (Config Loading)
+### Skill Hooks
 
-| Skill | SessionStart | PostToolUse | config.yaml Key |
-|-------|:------------:|:-----------:|-----------------|
-| generic/git-operator | ✅️ | - | `.output.language`, `.git` |
-| generic/test-implementer | ✅️ | - | `.testing`, `.constraints.testing` |
-| generic/task-scaler | ✅️ | - | `.task_scaling.thresholds` |
-| generic/code-reviewer | ✅️ | - | `.constraints` |
-| php/coding-standards | ✅️ | ✅️ | `.coding_standards` |
-| typescript/coding-standards | ✅️ | ✅️ | `.coding_standards` |
-| php-cakephp/test-validator | ✅️ | - | `.constraints.testing`, `.constraints.schema` |
-| php-cakephp/code-implementer | ✅️ | - | `.constraints.architecture` |
-| php-cakephp/code-reviewer | ✅️ | - | `.constraints.architecture`, `.constraints` |
+| Skill | PostToolUse | Purpose |
+|-------|:-----------:|---------|
+| php/coding-standards | ✅️ | PHP syntax check (`php -l`) |
+| typescript/coding-standards | ✅️ | ESLint check |
 
 **Architecture Principle:**
-- **Skills**: Load project-specific rules via `yq` from `.claude/config.yaml`
+- **Skills**: Provide patterns and conventions; project-specific rules come from CLAUDE.md
 - **Agents**: Chain control only (SubagentStop, Stop) - no rule-based hooks
 
 </details>
@@ -387,15 +333,16 @@ When you invoke `/dev-workflow`:
 | Agent | Uses Skills |
 |-------|-------------|
 | goal-clarifier | requirement-analyzer, acceptance-criteria |
-| main-orchestrator | workflow-patterns, task-scaler, delegation-router |
-| task-scale-evaluator | requirement-analyzer, task-scaler |
+| task-scale-evaluator | task-scaler |
 | design-architect | design-patterns |
-| test-executor | test-implementer |
+| code-developer | design-patterns |
+| test-developer | test-patterns |
+| test-executor | test-execution |
+| test-failure-debugger | failure-analysis |
 | quality-reviewer | code-reviewer |
 | deliverable-evaluator | completion-evaluator, evaluation-criteria, deliverable-validator |
-| workflow-orchestrator | git-operator |
 
-Language/Framework skills (e.g., `php-cakephp/*`) are loaded per-project via `agents.*.skills` in config.yaml.
+Language/Framework skills (e.g., `php-cakephp/*`) are bound to agents via the `skills:` frontmatter field in agent definitions.
 
 </details>
 
@@ -405,5 +352,5 @@ MIT License - See [LICENSE](LICENSE) file for details.
 
 ---
 
-**Version**: 2.2.0
-**Last Updated**: 2025-01-12
+**Version**: 3.0.0
+**Last Updated**: 2026-02-12

@@ -1,6 +1,6 @@
 ---
 name: migration-checker
-description: Validates CakePHP migration files and ensures consistency between migrations, fixtures, and database schemas in multi-database environments
+description: Invoke when quality-reviewer or test-developer validates CakePHP database changes. Checks migration file syntax, fixture-migration schema consistency, multi-database configuration correctness, and rollback safety in multi-tenant environments.
 ---
 
 # CakePHP Migration Checker

@@ -1,16 +1,9 @@
 ---
 name: test-strategist
-description: Plans comprehensive test strategies for any project using skill-driven approach
+description: Plans test strategies by deriving test cases from requirements, defining coverage goals and test data
 tools: Read, Write, Grep, Glob
 model: inherit
 color: cyan
-hooks:
-  PreToolUse:
-    - matcher: "Read|Write|Grep|Glob"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh test-strategist
 ---
 
 # Test Strategist
@@ -89,10 +82,8 @@ For each test, document:
 - What it guarantees (what behavior is being verified)
 - What would break without it (impact of test failure)
 
-For project-specific testing guidance, load appropriate skills via config.yaml.
-
 ## NOT Responsible For
 
-- Implementing tests (→ code-developer)
+- Implementing tests (→ test-developer)
 - Debugging failures (→ test-failure-debugger)
 - Quality judgment (→ quality-reviewer)

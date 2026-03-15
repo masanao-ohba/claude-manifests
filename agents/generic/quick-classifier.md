@@ -2,15 +2,8 @@
 name: quick-classifier
 description: Phase 1 pattern-based request classification
 tools: Read
-model: haiku
+model: sonnet
 color: white
-hooks:
-  PreToolUse:
-    - matcher: "Read"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh quick-classifier
 ---
 
 # Quick Classifier

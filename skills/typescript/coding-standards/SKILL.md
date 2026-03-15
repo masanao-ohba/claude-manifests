@@ -1,13 +1,7 @@
 ---
 name: typescript-coding-standards
-description: TypeScript best practices, type system usage, and code quality standards
+description: Invoke when code-developer or quality-reviewer works on TypeScript files. Provides strict typing rules, union/intersection type patterns, generic constraints, utility type usage, and a PostToolUse hook that validates TypeScript file edits.
 hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|Read"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh typescript-coding-standards skill ".coding_standards"
   PostToolUse:
     - matcher: "Edit|Write"
       hooks:

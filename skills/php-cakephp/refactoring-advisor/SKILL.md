@@ -1,6 +1,6 @@
 ---
 name: refactoring-advisor
-description: Provides refactoring recommendations for PHP/CakePHP code to improve maintainability, performance, and adherence to best practices
+description: Invoke when quality-reviewer identifies refactoring opportunities in CakePHP code. Produces prioritized refactoring recommendations covering fat controller reduction, model extraction, query optimization, and CakePHP best practice alignment.
 ---
 
 # PHP/CakePHP Refactoring Advisor

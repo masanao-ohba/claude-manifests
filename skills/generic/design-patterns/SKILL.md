@@ -1,6 +1,6 @@
 ---
 name: design-patterns
-description: Software design patterns for architecture, components, databases, and APIs
+description: Invoke when design-architect or code-developer needs architectural guidance. Provides technology-agnostic patterns for layered/clean/hexagonal architecture, component design (repository, service, factory), database schema design, and RESTful API design.
 ---
 
 # Design Patterns

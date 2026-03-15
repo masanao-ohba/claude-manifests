@@ -1,23 +1,13 @@
 ---
 name: code-reviewer
-description: Code review methodology, severity classification, and quality assessment patterns
-hooks:
-  PreToolUse:
-    - matcher: "Read|Grep|Glob"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh code-reviewer skill ".constraints"
+description: Invoke when quality-reviewer performs code review after implementation. Provides multi-pass review methodology (correctness, security, maintainability, performance), severity classification (critical/major/minor/info), and quality scoring with actionable feedback.
 ---
 
 # Code Reviewer
 
 A technology-agnostic skill for systematic code review and quality assessment.
 
-## Configuration
-
-Review constraints are loaded from `.claude/config.yaml` → `.constraints` section.
-Project-specific rules should be defined as natural language constraints.
+Project-specific review constraints should be defined in the project's CLAUDE.md.
 
 ## Review Methodology
 

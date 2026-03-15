@@ -1,6 +1,6 @@
 ---
 name: deliverable-validator
-description: Validates deliverables against specifications and provides verification evidence
+description: Invoke when deliverable-evaluator verifies that deliverables meet their specifications. Provides structured validation against acceptance criteria, collecting verification evidence per criterion, and producing a validation report with pass/fail per item.
 ---
 
 # Deliverable Validator

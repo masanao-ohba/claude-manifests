@@ -4,13 +4,10 @@ description: Reviews code quality using project standards and static analysis
 tools: Read, Grep, Glob, Bash
 model: inherit
 color: yellow
+skills:
+  - code-reviewer
+  - test-validator
 hooks:
-  PreToolUse:
-    - matcher: "Read|Grep|Glob|Bash"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh quality-reviewer
   Stop:
     - hooks:
         - type: command
@@ -139,8 +136,7 @@ review_result:
 ## Skills Required
 
 - `generic/code-reviewer` - Review methodology
-- Language-specific standards skill
-- Framework-specific reviewer skill
+- `php-cakephp/test-validator` - Test code quality validation
 
 ## Chain Position
 
@@ -156,5 +152,4 @@ code-developer → test-executor → test-debugger
 
 - Implementing fixes (→ code-developer)
 - Final acceptance verdict (→ deliverable-evaluator)
-- Git operations (→ workflow-orchestrator)
 - Test execution (→ test-executor)

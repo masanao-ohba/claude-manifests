@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stop hook for task-scale-evaluator: Ensure WO is called
+# Stop hook for task-scale-evaluator: Ensure complete analysis is returned
 
 cat << 'EOF'
 ┌─────────────────────────────────────────────────────────────────┐
@@ -7,15 +7,14 @@ cat << 'EOF'
 ├─────────────────────────────────────────────────────────────────┤
 │  You have completed the scale evaluation.                       │
 │                                                                 │
-│  CRITICAL: You MUST call workflow-orchestrator using Task tool. │
+│  Verify your output includes:                                   │
+│  - task_scale classification                                    │
+│  - complexity_score                                             │
+│  - subtasks with dependencies (for medium/large)                │
+│  - parallel_groups (if applicable)                              │
+│  - The ENTIRE task object from goal-clarifier (unchanged)       │
 │                                                                 │
-│  Include in your call:                                          │
-│  - ENTIRE `task` object (from goal-clarifier)                   │
-│  - Your evaluation (scale, complexity, subtasks)                │
-│                                                                 │
-│  The task object contains acceptance_criteria needed by DE.     │
-│                                                                 │
-│  Do NOT return without calling workflow-orchestrator.           │
+│  Return your structured analysis to the caller.                 │
 └─────────────────────────────────────────────────────────────────┘
 EOF
 

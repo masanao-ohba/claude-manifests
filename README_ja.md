@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Claude Code](https://img.shields.io/badge/Claude-Code-blueviolet)](https://claude.ai/code)
-[![Version](https://img.shields.io/badge/version-2.2.0-blue)](#)
+[![Version](https://img.shields.io/badge/version-3.0.0-blue)](#)
 [![Maintained](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](#)
 [![macOS](https://img.shields.io/badge/macOS-compatible-brightgreen)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#)
@@ -38,17 +38,10 @@ Claude Codeで複雑なプロジェクトを扱う際、以下のような課題
 # 1. ~/.claude/ にクローン
 git clone https://github.com/your-repo/claude-orchestration.git ~/.claude
 
-# 2. yq をインストール（設定読み込みに必要）
-brew install yq
+# 2. プロジェクト固有のコンテキスト用にCLAUDE.mdを作成
+# ビジネスルール、制約、テストコマンド、アーキテクチャの決定事項を追加
 
-# 3. プロジェクト設定を作成
-mkdir -p /path/to/your/project/.claude
-cp ~/.claude/templates/.claude/config.yaml /path/to/your/project/.claude/
-
-# 4. (オプション) プロジェクト固有のコンテキスト用にCLAUDE.mdを作成
-# ビジネスルール、禁止パターン、アーキテクチャの決定事項を追加
-
-# 5. Claude Codeを起動
+# 3. Claude Codeを起動
 cd /path/to/your/project
 claude
 ```
@@ -60,9 +53,10 @@ claude
 | 機能 | 説明 |
 |------|------|
 | **オンデマンドワークフロー** | `/dev-workflow` コマンドで起動 - 常時有効ではない |
+| **チームオーケストレーション** | TeamCreateベースの並列実行とタスク依存関係 |
 | **スキルベースの適応** | 同じエージェントがPHP、TypeScript、Reactなど様々な技術にスキル経由で対応 |
 | **品質ゲート** | 自動コードレビューと受入基準の検証 |
-| **設定としてのプロジェクトルール** | YAMLで制約を定義し、自動的に強制 |
+| **設定としてのプロジェクトルール** | CLAUDE.mdで制約を定義し、自動的に強制 |
 | **マルチプロジェクト対応** | 1つのシステムで、異なる技術スタックの複数プロジェクトに対応 |
 
 ## インストール
@@ -70,11 +64,6 @@ claude
 ### 前提条件
 
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) - AnthropicのCLIツール
-- **yq** - YAMLプロセッサ（スキルが設定を読み込むために使用）
-  ```bash
-  brew install yq   # macOS
-  # または: pip install yq
-  ```
 
 ### セットアップ
 
@@ -89,26 +78,15 @@ ls ~/.claude/skills/    # スキル定義が表示されるはず
 
 ## 使い方
 
-### 1. プロジェクト設定を作成
+### 1. プロジェクトを設定
 
-```bash
-mkdir -p /path/to/project/.claude
-cp ~/.claude/templates/.claude/config.yaml /path/to/project/.claude/config.yaml
-```
-
-### 2. プロジェクトを設定
-
-**`.claude/config.yaml`** - 機械が読む設定：
-- エージェントのスキル割り当て（技術スタックを定義）
-- テストコマンド
-- 自然言語による制約ルール
-
-**(オプション) `CLAUDE.md`** - 人間が読むプロジェクトコンテキスト：
-- 理由とコード例を含むビジネスルール
-- 説明付きの禁止パターン
+プロジェクトルートに **`CLAUDE.md`** を作成します：
+- ビジネスルールと制約
+- テストコマンドと実行手順
 - アーキテクチャの決定事項
+- 説明付きの禁止パターン
 
-### 3. Claude Codeを起動
+### 2. Claude Codeを起動
 
 ```bash
 cd /path/to/project
@@ -128,146 +106,103 @@ JWT認証でユーザー認証機能を実装してください。
 ```
 
 `/dev-workflow` コマンドは：
-1. `main-orchestrator` エージェントを起動
-2. リクエストを分類してルーティング
-3. 完了前に品質ゲートを強制
+1. 要件を分析し受入基準を定義
+2. タスクスケールを評価し、必要に応じて分解
+3. タスク依存関係のあるチームを作成して実行
+4. 完了前に品質ゲートを強制
 
 ## 設定
 
-設定は`.claude/config.yaml`に配置します。各セクションの役割：
+プロジェクト固有の設定は、プロジェクトの `CLAUDE.md` に記述します。Claude Codeが起動時にネイティブに読み込みます。
 
-| セクション | 用途 | 例 |
-|-----------|------|-----|
-| `agents.*` | 各エージェントがロードするスキル | `code-developer: [php/coding-standards]` |
-| `constraints.*` | 開発中に強制されるルール | 自然言語による禁止事項 |
-| `testing.*` | テスト実行設定 | Dockerコマンド、ドキュメントパス |
-| `git.*` | Git操作ポリシー | auto/user_request_only/prohibited |
+### CLAUDE.mdに記述する内容
 
-### 設定例
+| 情報 | 例 |
+|------|-----|
+| アーキテクチャ制約 | 「Controllerにビジネスロジックを含めてはならない」 |
+| テストルール | テストコマンド、禁止パターン |
+| コーディング規約 | フレームワーク固有の規約 |
+| Gitポリシー | コミット形式、プッシュポリシー |
 
-```yaml
-# エージェントのスキルで技術スタックを定義
-agents:
-  code-developer:
-    skills:
-      - generic/safe-editing
-      - php/coding-standards
-      - php-cakephp/code-implementer
+### CLAUDE.md の例
 
-# プロジェクト制約（自然言語ルール）
-constraints:
-  architecture:
-    layers:
-      - "Controllerにビジネスロジックを含めてはならない"
-    dependencies:
-      - "Model間の循環依存は禁止"
-  testing:
-    prohibited:
-      - "本番コードをモックしてはならない"
+```markdown
+## アーキテクチャ
+- Controllerにビジネスロジックを含めてはならない - ServiceまたはModelに委譲する
+- Model間の循環依存は禁止
 
-# Git設定
-git:
-  operations:
-    commit: user_request_only
-    push: user_request_only
+## テスト
+- テストコマンド: `docker compose run --rm web vendor/bin/phpunit`
+- 本番コードをモックしてはならない。外部依存のみモック可
+
+## Git
+- conventional commit形式を使用
+- 明示的なリクエストなしにpushしない
 ```
 
-`generic/safe-editing` はWrite/Editを使う可能性のあるエージェントにデフォルトで付与し、安全な編集手順（差分確認や影響範囲の明示など）を標準化する意図で運用します。
-
-### 情報の配置場所
-
-| 情報 | 配置場所 | 必須 |
-|------|----------|-----|
-| エージェントのスキル割当 | `.claude/config.yaml` | Yes |
-| ルールとしての制約 | `.claude/config.yaml` | Yes |
-| テストコマンド | `.claude/config.yaml` | Yes |
-| コード例付きのビジネスルール | `CLAUDE.md` (オプション) | No |
-
-**config 読み込みの挙動（settings.json を使わない場合）:**
-- エージェントは PreToolUse フックで `.claude/config.yaml` を読み込み、**エージェント↔スキルのマッピング**をロードします。
-- スキルのカスタマイズ値は、該当スキルの **フック実行時** に `.claude/config.yaml` から読み込み、同一ローダーを `scope=skill` で利用します。
-- `.claude/config.yaml` または `yq` が見つからない場合は警告を出し、処理は継続します。
+エージェントとスキルの紐付けは、エージェント定義ファイルのfrontmatter（`skills:` フィールド）で宣言します。
 
 ## アーキテクチャ概要
 
-オーケストレーションシステムは `/dev-workflow` コマンドで起動します。これにより `main-orchestrator` エージェントが以下のワークフローを調整します。
+オーケストレーションシステムは `/dev-workflow` コマンドで起動します。メインエージェントがコマンドの指示に従い、以下のワークフローを調整します。
 
 ```mermaid
 flowchart TD
-    subgraph Entry["🚪 エントリー層"]
-        A[ユーザーリクエスト] --> B0[main-orchestrator]
-        B0 --> B[quick-classifier]
-    end
-
-    subgraph Analysis["🔍 分析層"]
-        B --> C{Trivial?}
-        C -->|Yes| D[main-orchestrator<br/>直接実行]
-        C -->|No| G[goal-clarifier]
+    subgraph Analysis["🔍 分析フェーズ"]
+        A[ユーザーリクエスト] --> B["/dev-workflow"]
+        B --> G[goal-clarifier]
         G --> H{要件の<br/>明確化が必要?}
-        H -->|Yes| I[main-orchestrator<br/>ユーザーに質問]
+        H -->|Yes| I[AskUserQuestion]
         I --> G
         H -->|No| J[task-scale-evaluator]
     end
 
-    subgraph Implementation["⚙️ 実装層"]
-        J -->|task object| M[workflow-orchestrator]
-        M --> L[code-developer]
-        L --> N[test-executor]
+    subgraph Execution["⚙️ 実行フェーズ"]
+        J -->|trivial| D[直接Task<br/>code-developer]
+        J -->|non-trivial| TC[TeamCreate]
+        TC --> TK[TaskCreate with deps]
+        TK --> L[code-developer]
+        TK --> N[test-executor]
+        TK --> Q[quality-reviewer]
         N --> O{テスト成功?}
         O -->|No| P[test-failure-debugger]
         P --> L
     end
 
-    subgraph Quality["✅ 品質層"]
-        O -->|Yes| Q[quality-reviewer]
-        Q --> R[deliverable-evaluator]
+    subgraph Evaluation["✅ 評価フェーズ"]
+        O -->|Yes| R[deliverable-evaluator]
+        Q --> R
         R --> S{基準を<br/>満たす?}
-        S -->|No| L
+        S -->|No| FIX[修正タスク作成]
+        FIX --> L
     end
 
-    subgraph Report["📋 報告層"]
-        S -->|Yes| T[main-orchestrator<br/>結果を報告]
-        D --> T
-        T --> U[完了]
+    subgraph Cleanup["📋 クリーンアップ"]
+        S -->|Yes| TD[TeamDelete]
+        D --> U[完了]
+        TD --> U
     end
 
-    style Entry fill:#e3f2fd,stroke:#1976d2
     style Analysis fill:#fff8e1,stroke:#f9a825
-    style Implementation fill:#e8f5e9,stroke:#388e3c
-    style Quality fill:#fce4ec,stroke:#c2185b
-    style Report fill:#f3e5f5,stroke:#7b1fa2
+    style Execution fill:#e8f5e9,stroke:#388e3c
+    style Evaluation fill:#fce4ec,stroke:#c2185b
+    style Cleanup fill:#f3e5f5,stroke:#7b1fa2
 ```
 
-**データフロー**: `task`オブジェクト（`acceptance_criteria`を含む）がGC → TSE → WOへ渡され、WO完了後にmain-orchestratorがDEを呼び出します。
+**データフロー**: `task`オブジェクト（`acceptance_criteria`を含む）がGC → TSE → TeamCreateタスク → DEへ渡されます。
 
 ### 動作の仕組み
 
 `/dev-workflow` を実行すると：
 
-1. **エントリー**: リクエストが`main-orchestrator`エージェントに送られる
-2. **分類**: `quick-classifier`がリクエストが単純か複雑かを判定
-3. **トリアージ**: 単純なタスクは直接実行、複雑なものは`goal-clarifier`（`acceptance_criteria`を含む`task`を定義）を経由
-4. **実装**: `task-scale-evaluator`が`task`オブジェクトを`workflow-orchestrator`に渡し、`code-developer` → `test-executor` → `quality-reviewer`を管理
-5. **品質**: `workflow-orchestrator`の結果を受けて、main-orchestratorが`deliverable-evaluator`を呼び出し`acceptance_criteria`を検証
-6. **報告**: 結果があなたに返される
+1. **分析**: `goal-clarifier`が`acceptance_criteria`を含む`task`を定義し、`task-scale-evaluator`がスケールを分類してサブタスクに分解
+2. **実行**: 非自明なタスクの場合、`TeamCreate`でチームを作成し、タスク依存関係（`実装 → テスト → レビュー → 評価`）を設定。エージェントはチームメイトとして共有タスクリストからタスクを取得
+3. **品質**: `quality-reviewer`がコードを確認、`deliverable-evaluator`が`acceptance_criteria`を検証
+4. **クリーンアップ**: PASSの場合はチームメイトをシャットダウンしチームを削除。FAILの場合は修正タスクを作成してサイクルを繰り返し
 
-**注意**: `goal-clarifier`がユーザー入力を必要とする場合、質問を`main-orchestrator`に返し、MOがユーザーに質問してGCを再開します。
+**単純なタスク**はチーム作成をスキップし、直接`Task(code-developer)`で委譲します。
 
 **`/dev-workflow`なしの場合**: Claude Codeは直接実行モードで動作し、すべてのツールにアクセスできます。
-
-### 原則5: 並列処理
-
-`task-scale-evaluator` が `evaluation.parallel_groups` を返した場合、`workflow-orchestrator` は **同一グループ内のサブタスクを並列実行** します。具体的には、各 `parallel_group` に含まれるサブタスクごとに Task 呼び出しを並列ディスパッチし、全ての結果が揃ってから次のグループへ進みます。これにより、独立した作業を同時進行しつつ、グループ間の依存関係は維持できます。
-
-例:
-```yaml
-parallel_groups:
-  - ["1", "3"]
-  - ["2"]
-```
-
-- グループ1（`1` と `3`）は同時に Task を実行
-- グループ2（`2`）はグループ1完了後に実行
 
 ### 主要エージェント
 
@@ -289,23 +224,23 @@ parallel_groups:
 |-------|------|----------|
 | quick-classifier | リクエスト分類 | 直接実行可否の判定 |
 | goal-clarifier | 要件分析 | 達成条件の定義 |
-| main-orchestrator | タスクルーティング | 適切なエージェントへの委譲 |
-| task-scale-evaluator | 複雑性評価 | 単純/複雑の判定 |
+| task-scale-evaluator | 複雑性評価 | スケール分類・分解 |
 | design-architect | アーキテクチャ設計 | 技術設計とパターン選定 |
 | code-developer | コード実装 | スキルに従ったコード記述 |
+| test-developer | テスト実装 | テストコードの記述 |
 | test-strategist | テスト計画 | テスト方針とケース設計 |
 | test-executor | テスト実行 | テスト実行と合否判定 |
 | test-failure-debugger | 失敗分析 | 原因調査と修正提案 |
 | quality-reviewer | 品質レビュー | コード品質とセキュリティ確認 |
 | deliverable-evaluator | 受入検証 | 達成条件との照合 |
-| workflow-orchestrator | ワークフロー調整 | 複数エージェントの協調管理 |
+| doc-updater | ドキュメント | ドキュメント更新 |
 
 </details>
 
 <details>
-<summary><strong>スキル一覧（38スキル）</strong></summary>
+<summary><strong>スキル一覧（40スキル）</strong></summary>
 
-### 汎用スキル (13)
+### 汎用スキル (14)
 
 | Skill | 説明 |
 |-------|------|
@@ -316,11 +251,12 @@ parallel_groups:
 | deliverable-validator | 成果物検証ルール |
 | design-patterns | SOLID、DRY、KISSパターン |
 | evaluation-criteria | 最終評価基準 |
+| failure-analysis | テスト失敗分類と原因分析パターン |
 | git-operator | Git操作パターン |
 | requirement-analyzer | 要件分析パターン |
-| safe-editing | 影響範囲の確認と安全な編集手順 |
 | task-scaler | タスク複雑性評価 |
-| test-implementer | テスト実装パターン |
+| test-execution | テスト実行戦略と結果レポート |
+| test-patterns | テストコード実装パターン |
 | workflow-patterns | ワークフロー調整パターン |
 
 ### PHP スキル (3)
@@ -364,37 +300,29 @@ parallel_groups:
 
 ### エージェントフック
 
-| Agent | SessionStart | PreToolUse | SubagentStop | Stop |
-|-------|:------------:|:----------:|:------------:|:----:|
-| quick-classifier | - | - | - | - |
-| goal-clarifier | - | - | ✅️ | - |
-| main-orchestrator | - | - | - | ✅️ |
-| task-scale-evaluator | - | - | ✅️ | - |
-| design-architect | - | - | ✅️ | - |
-| code-developer | - | ✅️ | ✅️ | - |
-| test-strategist | - | - | ✅️ | - |
-| test-executor | - | - | ✅️ | - |
-| test-failure-debugger | - | - | ✅️ | - |
-| quality-reviewer | - | - | ✅️ | - |
-| deliverable-evaluator | ✅️ | ✅️ | ✅️ | - |
-| workflow-orchestrator | - | - | ✅️ | - |
+| Agent | PreToolUse | SubagentStop | Stop |
+|-------|:----------:|:------------:|:----:|
+| quick-classifier | - | - | - |
+| goal-clarifier | - | ✅️ | - |
+| task-scale-evaluator | - | ✅️ | ✅️ |
+| design-architect | - | ✅️ | - |
+| code-developer | - | ✅️ | ✅️ |
+| test-developer | - | - | - |
+| test-executor | - | ✅️ | ✅️ |
+| test-failure-debugger | - | ✅️ | - |
+| quality-reviewer | - | ✅️ | ✅️ |
+| deliverable-evaluator | - | ✅️ | ✅️ |
+| doc-updater | - | - | - |
 
-### スキルフック（設定読み込み）
+### スキルフック
 
-| Skill | SessionStart | PostToolUse | config.yaml キー |
-|-------|:------------:|:-----------:|-----------------|
-| generic/git-operator | ✅️ | - | `.output.language`, `.git` |
-| generic/test-implementer | ✅️ | - | `.testing`, `.constraints.testing` |
-| generic/task-scaler | ✅️ | - | `.task_scaling.thresholds` |
-| generic/code-reviewer | ✅️ | - | `.constraints` |
-| php/coding-standards | ✅️ | ✅️ | `.coding_standards` |
-| typescript/coding-standards | ✅️ | ✅️ | `.coding_standards` |
-| php-cakephp/test-validator | ✅️ | - | `.constraints.testing`, `.constraints.schema` |
-| php-cakephp/code-implementer | ✅️ | - | `.constraints.architecture` |
-| php-cakephp/code-reviewer | ✅️ | - | `.constraints.architecture`, `.constraints` |
+| Skill | PostToolUse | 用途 |
+|-------|:-----------:|------|
+| php/coding-standards | ✅️ | PHP構文チェック (`php -l`) |
+| typescript/coding-standards | ✅️ | ESLintチェック |
 
 **アーキテクチャ原則:**
-- **スキル**: `.claude/config.yaml`から`yq`経由でプロジェクト固有ルールを読み込み
+- **スキル**: パターンと規約を提供。プロジェクト固有ルールはCLAUDE.mdから取得
 - **エージェント**: チェイン制御のみ（SubagentStop、Stop）- ルールベースフックなし
 
 </details>
@@ -405,17 +333,16 @@ parallel_groups:
 | Agent | 使用スキル |
 |-------|-----------|
 | goal-clarifier | requirement-analyzer, acceptance-criteria |
-| main-orchestrator | workflow-patterns, task-scaler, delegation-router |
-| task-scale-evaluator | requirement-analyzer, task-scaler |
-| design-architect | design-patterns, safe-editing |
-| code-developer | safe-editing |
-| test-strategist | safe-editing |
-| test-executor | test-implementer |
+| task-scale-evaluator | task-scaler |
+| design-architect | design-patterns |
+| code-developer | design-patterns |
+| test-developer | test-patterns |
+| test-executor | test-execution |
+| test-failure-debugger | failure-analysis |
 | quality-reviewer | code-reviewer |
 | deliverable-evaluator | completion-evaluator, evaluation-criteria, deliverable-validator |
-| workflow-orchestrator | git-operator |
 
-言語/フレームワーク固有スキル（例: `php-cakephp/*`）はconfig.yamlの`agents.*.skills`でプロジェクトごとに設定します。
+言語/フレームワーク固有スキル（例: `php-cakephp/*`）はエージェント定義ファイルのfrontmatter（`skills:` フィールド）で紐付けます。
 
 </details>
 
@@ -425,5 +352,5 @@ MIT License - 詳細は[LICENSE](LICENSE)ファイルを参照してください
 
 ---
 
-**バージョン**: 2.2.0
-**最終更新日**: 2025-01-12
+**バージョン**: 3.0.0
+**最終更新日**: 2026-02-12

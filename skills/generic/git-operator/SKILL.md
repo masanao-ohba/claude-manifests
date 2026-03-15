@@ -1,36 +1,19 @@
 ---
 name: git-operator
-description: Manages Git operations including commits with appropriate conventions, combining related changes logically and following project-specific policies
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh git-operator skill ".output.language,.git"
+description: Invoke when performing Git operations (commit, branch, push). Provides commit message conventions, logical change grouping rules, and project-specific policy enforcement for safe and consistent version control.
 ---
 
 # Generic Git Operator
 
 A technology-agnostic skill for managing Git operations according to best practices and project-specific conventions.
 
-## Configuration
+## Defaults
 
-This skill reads settings from `.claude/config.yaml`:
-
-```yaml
-git:
-  operations:
-    commit: auto          # auto|user_request_only|prohibited
-    push: user_request_only
-  commit_message:
-    format: conventional  # conventional|simple|custom
-```
-
-**Defaults** (when config not set):
 - commit: user_request_only
 - push: user_request_only
 - format: conventional
+
+Project-specific git policies can be defined in the project's CLAUDE.md.
 
 ## Core Responsibilities
 
@@ -142,7 +125,7 @@ Types:
 
 ```yaml
 Language Policy:
-  source: "Read from .claude/config.yaml -> output.language"
+  source: "Project CLAUDE.md or user instructions"
 
   examples:
     en:
@@ -167,7 +150,7 @@ Language Policy:
 
 ```yaml
 Signature Policy:
-  source: "Read from .claude/config.yaml -> git.claude_signature"
+  source: "Project CLAUDE.md or user instructions"
 
   when_enabled:
     format: |
@@ -204,7 +187,7 @@ Signature Policy:
 
 ```yaml
 Push Policy:
-  source: "Read from .claude/config.yaml -> git.allow_push"
+  source: "Project CLAUDE.md or user instructions"
 
   when_allowed:
     - "Execute git push after successful commit"
@@ -253,7 +236,7 @@ Commit Workflow:
       - "Follow conventional commit format"
       - "Use configured output language"
       - "Focus on role/purpose, not description"
-      - "Include Claude signature if enabled in config"
+      - "Include Claude signature if requested"
 
   step_6_stage:
     command: "git add {files}"
@@ -270,35 +253,13 @@ Commit Workflow:
     purpose: "Confirm commit was created successfully"
 
   step_9_push:
-    condition: "if git.allow_push is true"
+    condition: "if user explicitly requested push"
     command: "git push"
     purpose: "Push commits to remote repository"
     fallback: "Inform user to push manually"
 ```
 
-### 7. Configuration Integration
-
-**Required Configuration Structure**
-
-```yaml
-# Example .claude/config.yaml structure
-
-output:
-  language: en  # or ja, etc.
-
-git:
-  claude_signature: false  # true to include Claude Code signature
-  allow_push: false  # true to automatically push after commit
-
-  commit_strategy:
-    message_format: "conventional"  # conventional, semantic, custom
-    examples:
-      - "feat: Add new feature X"
-      - "fix: Resolve bug in Y"
-      - "refactor: Restructure Z"
-```
-
-### 8. Commit Quality Checklist
+### 7. Commit Quality Checklist
 
 **Pre-Commit Validation**
 
@@ -306,10 +267,10 @@ git:
 Quality Checklist:
   message:
     - [ ] Follows conventional commit format
-    - [ ] Uses correct output language from config
+    - [ ] Uses correct output language
     - [ ] Focuses on role/purpose, not description
     - [ ] Is clear and concise
-    - [ ] Includes signature only if enabled in config
+    - [ ] Includes signature only if requested
 
   changes:
     - [ ] All related changes are grouped logically
@@ -324,7 +285,7 @@ Quality Checklist:
     - [ ] Checked git log for convention consistency
     - [ ] Staged only files for current commit
     - [ ] Verified commit with git status after
-    - [ ] Pushed only if allowed by config
+    - [ ] Pushed only if explicitly requested
 ```
 
 ## Workflow Examples
@@ -342,7 +303,7 @@ Analysis:
   purpose: "Add complete authentication feature"
   decision: "Single commit - all changes serve same purpose"
 
-Commit Message (config.output.language: en, git.claude_signature: false):
+Commit Message (language: en, no signature):
   |
   feat: Add user authentication
 
@@ -357,7 +318,7 @@ Commands:
     EOF
     )"
   - git status
-  - (No push - git.allow_push: false)
+  - (No push - not requested by user)
 ```
 
 ### Example 2: Multiple Unrelated Fixes
@@ -372,7 +333,7 @@ Analysis:
   purpose: "Two different bug fixes"
   decision: "Two separate commits - different concerns"
 
-Commit 1 (config.output.language: ja, git.claude_signature: true):
+Commit 1 (language: ja, with signature):
   |
   fix: DatePickerのタイムゾーン処理を修正
 
@@ -420,7 +381,7 @@ Commands:
     )"
 
   - git status
-  - (No push - git.allow_push: false)
+  - (No push - not requested by user)
 ```
 
 ### Example 3: Refactoring with Push Enabled
@@ -438,7 +399,7 @@ Analysis:
   purpose: "Extract and centralize validation logic"
   decision: "Single commit - all changes serve same refactoring goal"
 
-Commit Message (config.output.language: en, git.claude_signature: false, git.allow_push: true):
+Commit Message (language: en, no signature, push requested):
   |
   refactor: Extract validation logic to dedicated module
 
@@ -453,7 +414,7 @@ Commands:
     EOF
     )"
   - git status
-  - git push  # Executed because git.allow_push: true
+  - git push  # Executed because user requested push
 ```
 
 ## Agent Integration
@@ -462,10 +423,6 @@ Commands:
 
 ```yaml
 Recommended Agents:
-  workflow-orchestrator:
-    description: "Manages overall development workflow including commits"
-    usage: "Loads skill to handle commit operations during workflow"
-
   code-developer:
     description: "Implements code changes"
     usage: "Loads skill to commit completed implementations"
@@ -504,13 +461,13 @@ Trigger Conditions:
 
 ## Best Practices
 
-1. **Read Configuration First**: Always check `.claude/config.yaml` for `output.language`, `git.claude_signature`, and `git.allow_push` before creating commits
+1. **Check Project Instructions**: Read CLAUDE.md for project-specific git policies before creating commits
 2. **Review Before Commit**: Always run `git status` and `git diff` to understand full scope of changes
 3. **Group Logically**: Combine related changes, separate unrelated changes
 4. **Atomic Commits**: Each commit should be independently functional and revertable
 5. **Clear Messages**: Focus on what the commit accomplishes, not what you did
 6. **Verify After Commit**: Always check `git status` after committing to confirm success
-7. **Respect Push Policy**: Only push if explicitly allowed by configuration
+7. **Respect Push Policy**: Only push if explicitly requested by user
 
 ## Anti-Patterns to Avoid
 
@@ -531,15 +488,10 @@ Bad Practices:
     why: "Describes changes, not purpose"
     correct: "Add JWT-based authentication"
 
-  ignoring_config:
-    example: "Always including Claude signature"
-    why: "Config specifies when to include signature"
-    correct: "Check git.claude_signature in config"
-
   auto_pushing:
     example: "Always running git push after commit"
-    why: "Config specifies whether to push"
-    correct: "Only push if git.allow_push is true"
+    why: "User must explicitly request push"
+    correct: "Only push when user requests it"
 ```
 
 ## Universal Application

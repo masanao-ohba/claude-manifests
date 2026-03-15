@@ -1,6 +1,6 @@
 ---
 name: security-patterns
-description: PHP security best practices and patterns for preventing common vulnerabilities
+description: Invoke when code-developer or quality-reviewer handles PHP security concerns. Provides input validation patterns, SQL injection prevention, XSS protection, CSRF mitigation, secure session management, and password hashing best practices for PHP.
 ---
 
 # PHP Security Patterns

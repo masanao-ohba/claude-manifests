@@ -1,6 +1,6 @@
 ---
 name: react-query-patterns
-description: TanStack React Query v5 patterns for server state management
+description: Invoke when code-developer implements server state management with TanStack React Query v5. Provides QueryClient configuration, useQuery/useMutation patterns, cache invalidation strategies, optimistic updates, and infinite query pagination.
 ---
 
 # TanStack React Query Patterns

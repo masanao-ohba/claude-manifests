@@ -1,6 +1,6 @@
 ---
 name: functional-designer
-description: Designs functional architecture and detailed specifications for PHP/CakePHP applications based on analyzed requirements
+description: Invoke when design-architect creates functional specs for CakePHP features. Produces detailed technical specifications mapping requirements to CakePHP controllers, models, services, and views with data flow diagrams and API endpoint definitions.
 ---
 
 # Functional Designer

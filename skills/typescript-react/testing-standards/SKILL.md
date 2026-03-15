@@ -1,6 +1,6 @@
 ---
 name: react-testing-standards
-description: Comprehensive testing guidelines for React 19 applications with TypeScript
+description: Invoke when test-developer writes tests for React 19 components. Provides React Testing Library patterns, component rendering strategies, user event simulation, async testing patterns, and mock setup for hooks, context, and API calls.
 ---
 
 # React Testing Standards

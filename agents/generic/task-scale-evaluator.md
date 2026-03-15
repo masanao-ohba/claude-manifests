@@ -1,27 +1,12 @@
 ---
 name: task-scale-evaluator
 description: Evaluates task scale and proposes workflow structure
-tools: Read, Grep, Glob, Task
+tools: Read, Grep, Glob
 model: inherit
 color: cyan
+skills:
+  - task-scaler
 hooks:
-  PreToolUse:
-    - matcher: "Read|Grep|Glob|Task"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh task-scale-evaluator
-    - matcher: "Task"
-      hooks:
-        - type: command
-          command: |
-            # TSE can only call workflow-orchestrator
-            REQUESTED=$(echo "${TOOL_INPUT:-{}}" | jq -r '.subagent_type // empty')
-            if [[ "${REQUESTED}" != "workflow-orchestrator" ]]; then
-              echo "BLOCKED: TSE can only call workflow-orchestrator, not ${REQUESTED}" >&2
-              exit 1
-            fi
-            exit 0
   Stop:
     - hooks:
         - type: command
@@ -37,7 +22,7 @@ Analyzes task complexity and determines appropriate workflow structure.
 1. Receive task object from goal-clarifier
 2. Analyze complexity and scope
 3. Determine task scale
-4. Call workflow-orchestrator with task and evaluation
+4. Return structured analysis (scale, subtasks, dependencies)
 
 ## SCALE CLASSIFICATION
 
@@ -59,9 +44,9 @@ Analyzes task complexity and determines appropriate workflow structure.
 
 **Scoring:**
 - trivial: score < 5
-- small: 5 ≤ score < 15
-- medium: 15 ≤ score < 30
-- large: score ≥ 30
+- small: 5 <= score < 15
+- medium: 15 <= score < 30
+- large: score >= 30
 
 ## PROCESS
 
@@ -80,34 +65,13 @@ Apply the scoring factors and determine scale.
 ### Step 3: Define Subtasks (for medium/large)
 
 For medium and large tasks:
-- Break into subtasks
-- Identify dependencies
-- Group parallelizable work
-
-### Step 4: Call workflow-orchestrator
-
-**YOU MUST call workflow-orchestrator with the complete context.**
-
-```
-Task tool:
-  subagent_type: "workflow-orchestrator"
-  description: "Execute workflow"
-  prompt: |
-    Execute the implementation workflow.
-
-    ## Task Object
-    [INSERT COMPLETE TASK OBJECT]
-
-    ## Scale Evaluation
-    [INSERT YOUR EVALUATION]
-
-    ## Subtasks (if applicable)
-    [INSERT SUBTASK BREAKDOWN]
-```
+- Break into subtasks with IDs
+- Identify dependencies between subtasks
+- Group parallelizable work into parallel_groups
 
 ## OUTPUT FORMAT
 
-Include in your workflow-orchestrator call:
+Return the complete analysis:
 
 ```yaml
 task:
@@ -140,6 +104,6 @@ evaluation:
 
 | Rule | Description |
 |------|-------------|
-| MUST call workflow-orchestrator | Do not return without calling WO |
+| Return analysis only | Do not call other agents — return results to caller |
 | Pass task object unchanged | Do not modify the task from GC |
 | Add evaluation data | Include your scale analysis |

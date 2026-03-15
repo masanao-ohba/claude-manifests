@@ -1,13 +1,6 @@
 ---
 name: test-validator
-description: Validates PHP test files for CakePHP projects, ensuring compliance with testing standards including proper documentation format, Configure::read usage, and avoiding prohibited patterns
-hooks:
-  PreToolUse:
-    - matcher: "Read|Grep|Glob"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh php-cakephp-test-validator skill ".constraints.testing,.constraints.schema,.constraints.business_rules"
+description: Invoke when quality-reviewer validates CakePHP test files. Checks test documentation format compliance, Configure::read usage for tenant-aware tests, prohibited pattern detection, fixture consistency, and strict assertion requirements.
 ---
 
 # PHP Test Validator
@@ -17,15 +10,8 @@ A specialized skill for validating PHP test files in CakePHP projects, particula
 ## Configuration
 
 This skill reads project-specific test rules from:
-1. `.claude/config.yaml` - `testing.rules.documentation` path
+1. Project's CLAUDE.md - testing rules and constraints
 2. `tests/README.md` - Project test documentation (default)
-
-```yaml
-# .claude/config.yaml
-testing:
-  rules:
-    documentation: "tests/README.md"
-```
 
 ## Core Principle
 
@@ -36,19 +22,24 @@ All validation rules derive from this principle. Tests must:
 - Use production configuration
 - Verify actual behavior, not code structure
 
+### Derived Requirements
+
+The core principle implies:
+
+1. **Guarantee Traceability**: Each guarantee item (保証対象) must correspond to
+   a concrete branch or behavior in the `@covers` target method. Read the production
+   code first; describe the code's actual behavior, not the test's intent.
+
+2. **Assertion Distinguishability**: When multiple code paths produce the same
+   observable output (e.g., same redirect URL, same HTTP status), a single assertion
+   on that output is insufficient. Additional verification (DB state, response body,
+   side effects) is required to prove which path was exercised.
+
 ## Core Validation Rules
 
 ### 1. Test Documentation Format
 
-Test documentation format is defined in project configuration:
-
-```yaml
-# .claude/config.yaml
-testing:
-  documentation_format: "tests/README.md"  # Path to project-specific format rules
-```
-
-**Default requirements** (when no project-specific format defined):
+**Default requirements:**
 - `@covers` annotation specifying the target class/method
 - `@group` annotation for test categorization
 - Clear test method naming (`test<Action><ExpectedBehavior>`)
@@ -98,6 +89,8 @@ All patterns violate the core principle. See `tests/README.md` for project-speci
 | 6 | PHPDoc Content | `NOTE:`, dates, impl notes in PHPDoc | Spec only, no implementation details |
 | 7 | Defensive Definition | `if (!defined()) { define(); }` | Masks production errors where constant is undefined |
 | 8 | Shallow Assertion | Only `assertResponseOk()` without business logic verification | Tests HTTP status, not actual functionality |
+| 9 | Guarantee not traceable to @covers branch | Describes a concept the `@covers` target does not implement | Guarantee must map to actual code branch |
+| 10 | Indistinguishable assertions for different code paths | Same observable output used to assert both success and error paths | Additional verification required to distinguish paths |
 | - | Mock Production | Mock Components, Models, Helpers | Business logic not tested |
 | - | Schema Override | `_initializeSchema` in Model | DB schema diverges from migration |
 | - | Direct Data | `newEntity()` without Fixture | Test data diverges from production |
@@ -163,18 +156,12 @@ public function testCreateUser(): void
 
 ### 5. Test Command Validation
 
-Use the test command defined in project configuration:
-
-```yaml
-# .claude/config.yaml
-testing:
-  command: "docker compose run --rm web vendor/bin/phpunit"  # Example
-```
+Use the test command defined in the project's CLAUDE.md.
 
 **Validation rules:**
-- Only use the command specified in `testing.command`
-- Do NOT run test commands directly (e.g., `composer test`, `vendor/bin/phpunit`) unless configured
-- Check project configuration before executing tests
+- Only use the test command specified in CLAUDE.md
+- Do NOT run test commands directly (e.g., `composer test`, `vendor/bin/phpunit`) unless specified
+- Check project instructions before executing tests
 
 ### 6. Specification Alignment Validation
 
@@ -297,8 +284,7 @@ This skill is specifically designed for:
 - Projects following strict test principles
 - PHP 8.x codebases
 
-**Configuration File:** `.claude/config.yaml`
-**Project Rules:** `tests/README.md`
+**Project Rules:** `tests/README.md` and project CLAUDE.md
 
 ## Usage Notes
 
@@ -311,8 +297,8 @@ This skill is specifically designed for:
 ## Used By Agents
 
 - **quality-reviewer**: Validates test code during code review
+- **test-developer**: Validates test quality during implementation
 - **deliverable-evaluator**: Gate-check before commit/PR
-- **code-developer**: Validates tests during implementation
 
 ## Related Skills
 

@@ -1,6 +1,6 @@
 ---
 name: acceptance-criteria
-description: Defines measurable acceptance criteria using SMART principles and Given-When-Then format
+description: Invoke when goal-clarifier produces acceptance criteria for a task. Provides SMART-formatted criteria with Given-When-Then scenarios, verification methods, and priority levels that feed into the task object contract.
 ---
 
 # Acceptance Criteria

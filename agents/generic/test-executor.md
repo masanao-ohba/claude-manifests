@@ -1,16 +1,17 @@
 ---
 name: test-executor
-description: Executes tests and analyzes results
+description: >-
+  Runs test suites (unit, integration, e2e) via project test commands,
+  analyzes pass/fail results, and classifies failures. Delegate here for
+  any test execution request including ad-hoc single-test runs, full suite
+  runs, and re-runs after code changes.
 tools: Read, Bash, Grep
-model: inherit
+model: sonnet
 color: magenta
+skills:
+  - test-execution
+  - sequential-test-execution
 hooks:
-  PreToolUse:
-    - matcher: "Read|Grep|Bash"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh test-executor
   Stop:
     - hooks:
         - type: command
@@ -132,7 +133,7 @@ test_results:
 
 ## Skills Required
 
-- `generic/test-implementer` - Test execution patterns
+- `generic/test-execution` - Test execution strategy and result reporting
 - Project-specific testing skill
 
 ## Delegation Chain
@@ -142,7 +143,7 @@ code-developer completes
     ↓
 test-executor runs tests
     ↓
-All pass? → Return to workflow-orchestrator
+All pass? → Report results to caller
     ↓
 Failures? → Delegate to test-debugger
     ↓

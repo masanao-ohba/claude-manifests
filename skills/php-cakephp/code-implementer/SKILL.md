@@ -1,13 +1,6 @@
 ---
 name: code-implementer
-description: Implements production code for PHP/CakePHP applications based on functional design specifications
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|Read"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh php-cakephp-code-implementer skill ".constraints.architecture,.coding_standards"
+description: Invoke when code-developer implements features in CakePHP projects. Provides CakePHP-specific patterns for controllers, models, behaviors, components, helpers, and middleware, translating functional design specs into production-ready code.
 ---
 
 # Code Implementer

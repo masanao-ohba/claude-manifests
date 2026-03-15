@@ -1,6 +1,6 @@
 ---
 name: testing-standards
-description: PHPUnit testing conventions and best practices for any PHP project
+description: Invoke when test-developer writes PHPUnit tests for PHP projects. Provides PHPUnit test structure, assertion method selection, data provider patterns, mock object usage, test database management, and coverage requirements.
 ---
 
 # PHP Testing Standards

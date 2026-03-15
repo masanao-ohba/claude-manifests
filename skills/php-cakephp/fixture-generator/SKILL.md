@@ -1,6 +1,6 @@
 ---
 name: fixture-generator
-description: Generates CakePHP test fixtures from migration files, ensuring schema consistency and following project conventions including Configure::read usage
+description: Invoke when test-developer creates test fixtures for CakePHP projects. Generates fixture classes from migration files with schema-consistent column definitions, Configure::read patterns for tenant-aware fixtures, and proper default values.
 ---
 
 # Fixture Generator

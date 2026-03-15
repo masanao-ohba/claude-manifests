@@ -1,13 +1,7 @@
 ---
 name: coding-standards
-description: PHP coding standards (PSR-12, PHPDoc, type hints) for any PHP project
+description: Invoke when code-developer or quality-reviewer works on PHP files. Provides PSR-12 formatting rules, PHPDoc annotation standards, strict type hint requirements, and a PostToolUse hook that validates PHP file edits against coding standards.
 hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|Read"
-      hooks:
-        - type: command
-          once: true
-          command: $HOME/.claude/scripts/hooks/load-config-context.sh php-coding-standards skill ".coding_standards"
   PostToolUse:
     - matcher: "Edit|Write"
       hooks:

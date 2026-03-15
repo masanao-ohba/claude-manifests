@@ -16,8 +16,8 @@ cat << 'EOF'
 │  - FAIL: Any high-priority criterion fails                      │
 │                                                                 │
 │  ROUTING:                                                       │
-│  - If PASS → Return to workflow-orchestrator                    │
-│  - If FAIL → Specify which agent should fix what                │
+│  - If PASS → Return verdict to caller for cleanup               │
+│  - If FAIL → Specify which areas need fixes                     │
 │                                                                 │
 │  Return: verdict, criteria_results, recommendations.            │
 └─────────────────────────────────────────────────────────────────┘

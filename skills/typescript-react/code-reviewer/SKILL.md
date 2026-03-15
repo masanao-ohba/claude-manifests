@@ -1,6 +1,6 @@
 ---
 name: react-code-reviewer
-description: Comprehensive code review guidelines for React 19 TypeScript projects
+description: Invoke when quality-reviewer reviews React 19 TypeScript code. Provides component architecture review, hook dependency validation, render performance checks, accessibility audit patterns, and TypeScript type correctness verification.
 ---
 
 # React Code Review Guidelines

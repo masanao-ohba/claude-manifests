@@ -1,6 +1,6 @@
 ---
 name: database-designer
-description: Designs database schemas and migrations for PHP/CakePHP applications with multi-tenant support
+description: Invoke when design-architect plans database changes for CakePHP projects. Provides CakePHP migration file patterns, multi-tenant schema design, table naming conventions, foreign key strategies, and index optimization for the CakePHP ORM.
 ---
 
 # Database Designer

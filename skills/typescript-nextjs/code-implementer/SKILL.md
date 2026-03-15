@@ -1,6 +1,6 @@
 ---
 name: nextjs-code-implementer
-description: Practical guidelines for implementing Next.js 15 applications with App Router
+description: Invoke when code-developer implements features in Next.js 15 App Router projects. Provides file-based routing conventions, server/client component boundaries, data fetching patterns (server components, route handlers), and middleware configuration.
 ---
 
 # Next.js Code Implementation

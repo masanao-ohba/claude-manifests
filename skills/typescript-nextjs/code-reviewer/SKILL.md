@@ -1,6 +1,6 @@
 ---
 name: nextjs-code-reviewer
-description: Comprehensive code review guidelines for Next.js 15 App Router projects
+description: Invoke when quality-reviewer reviews Next.js 15 App Router code. Provides framework-specific review checklist covering file organization, server/client component usage, data fetching correctness, metadata configuration, and performance patterns.
 ---
 
 # Next.js Code Review Guidelines
