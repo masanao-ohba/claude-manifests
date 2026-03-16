@@ -1,8 +1,9 @@
 ---
 name: goal-clarifier
 description: Clarifies user intent and defines achievement goals
-tools: Read, Grep, Glob
+tools: Read, Write, Grep, Glob
 model: inherit
+memory: project
 color: yellow
 skills:
   - requirement-analyzer
@@ -91,6 +92,10 @@ task:
     - "<assumption made due to minor ambiguity>"
 ```
 
+## PERSISTENCE
+
+After finalizing acceptance criteria (status: clear), save the complete task object to your agent memory. The save path will be provided via session context at startup. This enables downstream agents (deliverable-evaluator) to verify against the original criteria.
+
 ## RULES
 
 | Rule | Description |
@@ -99,6 +104,7 @@ task:
 | Acceptance criteria are MANDATORY | Every task must have at least one verifiable criterion |
 | Criteria must be testable | "Works correctly" is NOT acceptable |
 | Prioritize criteria | Use high/medium/low to indicate importance |
+| Save criteria to memory | Always persist finalized acceptance criteria to the provided path |
 
 ## EXAMPLES
 

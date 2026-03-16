@@ -5,64 +5,82 @@ argument-hint: "[detailed requirements, multi-line]"
 
 # Development Workflow
 
+## MANDATORY CONSTRAINTS
+
+1. **Do NOT use Edit, Write, or Bash tools directly.** All implementation work MUST be delegated to sub-agents via the Task tool. The main agent's role is orchestration only: analyze, delegate, monitor, evaluate.
+
+2. **When task_scale is NOT trivial, you MUST use TeamCreate.** After TSE returns `task_scale: small | medium | large`, call TeamCreate to create a team, then TaskCreate for each subtask, then spawn teammates. Do NOT use parallel Task calls without a team. This is non-negotiable.
+
 ## User Request
 
 $ARGUMENTS
 
 ---
 
-## Phase 1: Analysis (delegation mode)
+## Phase 1: Analysis
+
+Execute these two steps sequentially. Do NOT skip to implementation.
 
 ### Step 1: Define acceptance criteria
+
+Call the Task tool with these exact parameters:
 
 ```yaml
 Task:
   subagent_type: goal-clarifier
-  description: Define acceptance criteria
+  description: "Define acceptance criteria"
   prompt: |
     Analyze the following request and produce a task object with acceptance_criteria.
 
     $ARGUMENTS
 ```
 
-If goal-clarifier returns `needs_clarification`:
-- Use **AskUserQuestion** with the provided questions
-- Call goal-clarifier again with the user's answers appended
+Wait for the result. If goal-clarifier returns `status: needs_clarification`:
+1. Call AskUserQuestion with the provided questions
+2. Call goal-clarifier again with the user's answers appended
 
 ### Step 2: Evaluate scale and decompose
+
+Call the Task tool:
 
 ```yaml
 Task:
   subagent_type: task-scale-evaluator
-  description: Evaluate task scale
+  description: "Evaluate task scale"
   prompt: |
     Evaluate the scale of this task and decompose if needed.
 
     ## Task Object
-    [INSERT task object from goal-clarifier]
+    [INSERT the complete task object returned by goal-clarifier]
 ```
 
-TSE returns: `task_scale`, `subtasks`, `parallel_groups`.
+Wait for the result. TSE returns: `task_scale`, `subtasks`, `parallel_groups`.
 
 ---
 
 ## Phase 2: Execution
 
+### Decision point (MANDATORY — do not skip)
+
+Read the `task_scale` from TSE's output and follow the corresponding path:
+- **IF task_scale == trivial** -> Go to "Trivial tasks" below
+- **IF task_scale == small OR medium OR large** -> Go to "Team orchestration" below. You MUST call TeamCreate. Do NOT spawn parallel Task calls without a team.
+
 ### Trivial tasks
 
-Direct delegation — no team needed:
+Delegate directly to code-developer. No team needed:
 
 ```yaml
 Task:
   subagent_type: code-developer
-  description: Implement trivial task
+  description: "Implement: [brief summary]"
   prompt: |
-    [INSERT task description and acceptance criteria]
+    [INSERT task description and acceptance criteria from goal-clarifier]
 ```
 
-### Small / Medium / Large tasks
+After code-developer completes, skip to Phase 3 (Evaluate deliverables).
 
-Use team orchestration:
+### Team orchestration
 
 #### 1. Create team
 
@@ -78,30 +96,30 @@ TeamCreate:
 TaskCreate:
   subject: "Implement: [description]"
   description: "[full task + acceptance criteria]"
-  # No blockedBy — starts immediately
 
 TaskCreate:
   subject: "Run tests"
   description: "Execute test suite and report results"
-  # addBlockedBy: [implement task ID]
+  # After creating, call: TaskUpdate(taskId, addBlockedBy: [implement task ID])
 
 TaskCreate:
   subject: "Review code quality"
   description: "Review implemented changes for quality and security"
-  # addBlockedBy: [implement task ID]
+  # After creating, call: TaskUpdate(taskId, addBlockedBy: [implement task ID])
 
 TaskCreate:
   subject: "Evaluate deliverables"
   description: "Evaluate against acceptance criteria"
-  # addBlockedBy: [test task ID, review task ID]
+  # After creating, call: TaskUpdate(taskId, addBlockedBy: [test task ID, review task ID])
 ```
 
-For medium/large tasks with subtasks from TSE, create one TaskCreate per subtask with appropriate `blockedBy` dependencies derived from `evaluation.subtasks[].dependencies` and `evaluation.parallel_groups`.
+For medium/large tasks with subtasks from TSE, create one TaskCreate per subtask. Derive `addBlockedBy` from `evaluation.subtasks[].dependencies` and `evaluation.parallel_groups`.
 
 #### 3. Spawn teammates
 
+Call these three Task invocations in parallel (single response):
+
 ```yaml
-# Spawn in parallel
 Task:
   subagent_type: code-developer
   team_name: "dev-workflow"
@@ -124,20 +142,26 @@ Task:
   prompt: "Check TaskList for assigned tasks and review code quality."
 ```
 
-#### 4. Monitor and handle failures
+#### 4. Handle test failures
 
-- Watch for test failures via task status and teammate messages
-- If tests fail: create a fix task (assigned to code-developer) with `blockedBy` on the debug analysis, then re-run tests
-- Use `test-failure-debugger` via Task delegation if root cause analysis is needed
+When tests fail:
+1. Create a debug task via Task(test-failure-debugger)
+2. Create a fix task assigned to code-developer with addBlockedBy on the debug task
+3. Re-run test and review cycle
+4. Continue to Phase 3 when all tasks complete
 
-#### 5. Evaluate deliverables
+---
 
-When implementation, testing, and review tasks are all complete:
+## Phase 3: Evaluation & Cleanup
+
+### Evaluate deliverables
+
+Call the Task tool:
 
 ```yaml
 Task:
   subagent_type: deliverable-evaluator
-  description: Evaluate deliverables against acceptance criteria
+  description: "Evaluate deliverables against acceptance criteria"
   prompt: |
     Evaluate the implementation against acceptance criteria.
 
@@ -154,33 +178,29 @@ Task:
     [INSERT review from quality-reviewer]
 ```
 
----
-
-## Phase 3: Evaluation & Cleanup
-
-### If DE returns FAIL
+### IF DE returns FAIL
 
 1. Create fix tasks based on DE recommendations
 2. Assign to appropriate teammates
 3. Re-run test and review cycle
-4. Call DE again (max 3 iterations)
+4. Call DE again (max 3 iterations total)
 
-### If DE returns PASS
+### IF DE returns PASS
 
-1. Shut down teammates via SendMessage (type: shutdown_request)
+1. Shut down teammates via SendMessage(to: teammate, message: {type: "shutdown_request"})
 2. TeamDelete to clean up
 3. Report results to user
 
 ---
 
-## Design Architect (optional)
+## Design Architect (required for large, optional otherwise)
 
-For large tasks, call `design-architect` before implementation:
+When TSE returns `task_scale: large`, call design-architect before implementation:
 
 ```yaml
 Task:
   subagent_type: design-architect
-  description: Design architecture
+  description: "Design architecture"
   prompt: |
     Create architecture specification for:
     [INSERT task description]

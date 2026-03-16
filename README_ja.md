@@ -2,10 +2,14 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Claude Code](https://img.shields.io/badge/Claude-Code-blueviolet)](https://claude.ai/code)
-[![Version](https://img.shields.io/badge/version-3.0.0-blue)](#)
+[![Version](https://img.shields.io/badge/version-4.0.0-blue)](#)
+[![GitHub stars](https://img.shields.io/github/stars/masanao-ohba/claude-manifests?style=social)](https://github.com/masanao-ohba/claude-manifests/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/masanao-ohba/claude-manifests?style=social)](https://github.com/masanao-ohba/claude-manifests/network/members)
+[![GitHub issues](https://img.shields.io/github/issues/masanao-ohba/claude-manifests)](https://github.com/masanao-ohba/claude-manifests/issues)
+[![GitHub pull requests](https://img.shields.io/github/issues-pr/masanao-ohba/claude-manifests)](https://github.com/masanao-ohba/claude-manifests/pulls)
 [![Maintained](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](#)
 [![macOS](https://img.shields.io/badge/macOS-compatible-brightgreen)](#)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/masanao-ohba/claude-manifests/pulls)
 [![Made with Claude](https://img.shields.io/badge/Made%20with-Claude-orange)](https://claude.ai)
 
 Claude Code向けのマルチエージェントオーケストレーションシステムです。スキル駆動型アーキテクチャにより、複数のプロジェクトや技術スタックにわたって一貫性のある再利用可能なAI支援開発を実現します。
@@ -55,7 +59,8 @@ claude
 | **オンデマンドワークフロー** | `/dev-workflow` コマンドで起動 - 常時有効ではない |
 | **チームオーケストレーション** | TeamCreateベースの並列実行とタスク依存関係 |
 | **スキルベースの適応** | 同じエージェントがPHP、TypeScript、Reactなど様々な技術にスキル経由で対応 |
-| **品質ゲート** | 自動コードレビューと受入基準の検証 |
+| **品質ゲート** | `type: agent` フックが実際のコードベースに対して成果物を検証 |
+| **受入基準ブリッジ** | GCがエージェントメモリに基準を永続化、DEフックがドリフトを検証 |
 | **設定としてのプロジェクトルール** | CLAUDE.mdで制約を定義し、自動的に強制 |
 | **マルチプロジェクト対応** | 1つのシステムで、異なる技術スタックの複数プロジェクトに対応 |
 
@@ -74,6 +79,9 @@ git clone https://github.com/your-repo/claude-orchestration.git ~/.claude
 # インストールを確認
 ls ~/.claude/agents/    # エージェント定義が表示されるはず
 ls ~/.claude/skills/    # スキル定義が表示されるはず
+
+# プロジェクトにオーケストレーションフックを注入
+~/.claude/scripts/inject-settings.sh /path/to/your/project
 ```
 
 ## 使い方
@@ -142,6 +150,17 @@ JWT認証でユーザー認証機能を実装してください。
 
 エージェントとスキルの紐付けは、エージェント定義ファイルのfrontmatter（`skills:` フィールド）で宣言します。
 
+### オーケストレーションフックの注入
+
+提供されたスクリプトでプロジェクトにフックを追加・マージできます：
+
+```bash
+# .claude/settings.json がなければ作成、あればマージ
+~/.claude/scripts/inject-settings.sh /path/to/your/project
+```
+
+`SubagentStart`（セッションスコープの受入基準永続化）と `SubagentStop`（`type: agent` フックによるコードベース検証）がプロジェクトに注入されます。
+
 ## アーキテクチャ概要
 
 オーケストレーションシステムは `/dev-workflow` コマンドで起動します。メインエージェントがコマンドの指示に従い、以下のワークフローを調整します。
@@ -209,11 +228,11 @@ flowchart TD
 | エージェント | 役割 |
 |-------------|------|
 | quick-classifier | リクエストが単純か複雑かを判定 |
-| goal-clarifier | `acceptance_criteria`を含む`task`オブジェクトを定義 |
-| code-developer | ロードされたスキルに従ってコードを記述 |
+| goal-clarifier | `acceptance_criteria`を含む`task`オブジェクトを定義し、エージェントメモリに永続化 |
+| code-developer | ロードされたスキルに従ってコードを記述（worktreeで分離実行） |
 | test-executor | テストを実行し結果を報告 |
 | quality-reviewer | コード品質とセキュリティをレビュー |
-| deliverable-evaluator | `task`から`acceptance_criteria`を抽出して評価 |
+| deliverable-evaluator | `acceptance_criteria`に対して評価。`type: agent` フックがGCの元基準と突合検証 |
 
 ## リファレンス
 
@@ -238,9 +257,9 @@ flowchart TD
 </details>
 
 <details>
-<summary><strong>スキル一覧（40スキル）</strong></summary>
+<summary><strong>スキル一覧（43スキル）</strong></summary>
 
-### 汎用スキル (14)
+### 汎用スキル (17)
 
 | Skill | 説明 |
 |-------|------|
@@ -257,6 +276,8 @@ flowchart TD
 | task-scaler | タスク複雑性評価 |
 | test-execution | テスト実行戦略と結果レポート |
 | test-patterns | テストコード実装パターン |
+| sequential-test-execution | 逐次テスト実行戦略 |
+| csv-handler | CSVファイル読み書き操作 |
 | workflow-patterns | ワークフロー調整パターン |
 
 ### PHP スキル (3)
@@ -282,6 +303,7 @@ flowchart TD
 | requirement-analyzer | CakePHP要件分析 |
 | test-case-designer | テストケース設計 |
 | test-validator | テスト品質検証 |
+| controller-early-return | コントローラー早期リターンパターン |
 
 ### TypeScript スキル (10)
 
@@ -292,27 +314,35 @@ flowchart TD
 | typescript-nextjs/* | Next.jsパターン（3スキル） |
 | typescript-react-query/patterns | TanStack Queryパターン |
 | typescript-zustand/patterns | Zustand状態管理パターン |
+| typescript-react/structural-integrity | React構造整合性パターン |
 
 </details>
 
 <details>
 <summary><strong>フック使用マトリクス（上級者向け）</strong></summary>
 
-### エージェントフック
+### settings.json フック（プロジェクトレベル）
 
-| Agent | PreToolUse | SubagentStop | Stop |
-|-------|:----------:|:------------:|:----:|
-| quick-classifier | - | - | - |
-| goal-clarifier | - | ✅️ | - |
-| task-scale-evaluator | - | ✅️ | ✅️ |
-| design-architect | - | ✅️ | - |
-| code-developer | - | ✅️ | ✅️ |
-| test-developer | - | - | - |
-| test-executor | - | ✅️ | ✅️ |
-| test-failure-debugger | - | ✅️ | - |
-| quality-reviewer | - | ✅️ | ✅️ |
-| deliverable-evaluator | - | ✅️ | ✅️ |
-| doc-updater | - | - | - |
+| イベント | フック型 | 用途 |
+|---------|---------|------|
+| SubagentStart (goal-clarifier) | `type: command` | 受入基準永続化用のsession_id注入 |
+| SubagentStop (goal-clarifier) | `type: agent` | コードベースに対する基準品質検証 |
+| SubagentStop (task-scale-evaluator) | `type: agent` | スケール分析精度の検証 |
+| SubagentStop (code-developer) | `type: agent` | コードベースに対する実装検証 |
+| SubagentStop (test-executor) | `type: agent` | 実テスト出力に対する結果検証 |
+| SubagentStop (quality-reviewer) | `type: agent` | 実コードに対するレビュー所見の検証 |
+| SubagentStop (deliverable-evaluator) | `type: agent` | GCの元基準に対する判定結果の突合検証 |
+
+### エージェントStopフック（frontmatter）
+
+| Agent | Stop Hook |
+|-------|:---------:|
+| goal-clarifier | ✅️ |
+| task-scale-evaluator | ✅️ |
+| code-developer | ✅️ |
+| test-executor | ✅️ |
+| quality-reviewer | ✅️ |
+| deliverable-evaluator | ✅️ |
 
 ### スキルフック
 
@@ -322,8 +352,9 @@ flowchart TD
 | typescript/coding-standards | ✅️ | ESLintチェック |
 
 **アーキテクチャ原則:**
+- **`type: agent` フック**: 検証用サブエージェントを生成し、Read/Grep/Glob/Bashで実際のコードベース状態を検査
 - **スキル**: パターンと規約を提供。プロジェクト固有ルールはCLAUDE.mdから取得
-- **エージェント**: チェイン制御のみ（SubagentStop、Stop）- ルールベースフックなし
+- **GC-DEブリッジ**: SubagentStartがsession_idを注入 → GCが基準を永続化 → DEフックが読み取り・突合検証
 
 </details>
 
@@ -352,5 +383,5 @@ MIT License - 詳細は[LICENSE](LICENSE)ファイルを参照してください
 
 ---
 
-**バージョン**: 3.0.0
-**最終更新日**: 2026-02-12
+**バージョン**: 4.0.0
+**最終更新日**: 2026-03-17

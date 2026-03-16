@@ -2,10 +2,14 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Claude Code](https://img.shields.io/badge/Claude-Code-blueviolet)](https://claude.ai/code)
-[![Version](https://img.shields.io/badge/version-3.0.0-blue)](#)
+[![Version](https://img.shields.io/badge/version-4.0.0-blue)](#)
+[![GitHub stars](https://img.shields.io/github/stars/masanao-ohba/claude-manifests?style=social)](https://github.com/masanao-ohba/claude-manifests/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/masanao-ohba/claude-manifests?style=social)](https://github.com/masanao-ohba/claude-manifests/network/members)
+[![GitHub issues](https://img.shields.io/github/issues/masanao-ohba/claude-manifests)](https://github.com/masanao-ohba/claude-manifests/issues)
+[![GitHub pull requests](https://img.shields.io/github/issues-pr/masanao-ohba/claude-manifests)](https://github.com/masanao-ohba/claude-manifests/pulls)
 [![Maintained](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](#)
 [![macOS](https://img.shields.io/badge/macOS-compatible-brightgreen)](#)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/masanao-ohba/claude-manifests/pulls)
 [![Made with Claude](https://img.shields.io/badge/Made%20with-Claude-orange)](https://claude.ai)
 
 A multi-agent orchestration system for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) that enables consistent, reusable AI-assisted development across multiple projects and technology stacks.
@@ -55,7 +59,8 @@ That's it! Use `/dev-workflow` when you need the full orchestration system.
 | **On-Demand Workflow** | Invoke via `/dev-workflow` command - not always-on |
 | **Team Orchestration** | TeamCreate-based parallel execution with task dependencies |
 | **Skill-Based Adaptation** | Same agents work with PHP, TypeScript, React, etc. via loadable skills |
-| **Quality Gates** | Automatic code review and acceptance criteria verification |
+| **Quality Gates** | `type: agent` hooks verify deliverables against actual codebase |
+| **Acceptance Criteria Bridge** | GC persists criteria via agent memory; DE hook verifies no drift |
 | **Project Rules as Config** | Define constraints in CLAUDE.md, enforced automatically |
 | **Multi-Project Support** | One system, multiple projects with different tech stacks |
 
@@ -74,6 +79,9 @@ git clone https://github.com/your-repo/claude-orchestration.git ~/.claude
 # Verify installation
 ls ~/.claude/agents/    # Should show agent definitions
 ls ~/.claude/skills/    # Should show skill definitions
+
+# Inject orchestration hooks into a project
+~/.claude/scripts/inject-settings.sh /path/to/your/project
 ```
 
 ## Getting Started
@@ -142,6 +150,17 @@ Project-specific configuration is defined in your project's `CLAUDE.md`, which C
 
 Agent-skill bindings are declared in agent definition frontmatter (`skills:` field), not in project configuration.
 
+### Inject Orchestration Hooks
+
+Use the provided script to add or merge orchestration hooks into a project:
+
+```bash
+# Creates .claude/settings.json if absent, merges if present
+~/.claude/scripts/inject-settings.sh /path/to/your/project
+```
+
+This injects `SubagentStart` (session-scoped acceptance criteria persistence) and `SubagentStop` (`type: agent` hooks for codebase-aware verification) into the project.
+
 ## Architecture Overview
 
 The orchestration system is invoked via the `/dev-workflow` command. The main agent follows the command instructions to coordinate the workflow below.
@@ -209,11 +228,11 @@ When you invoke `/dev-workflow`:
 | Agent | What It Does |
 |-------|--------------|
 | quick-classifier | Decides if request is simple or complex |
-| goal-clarifier | Defines `task` object with `acceptance_criteria` |
-| code-developer | Writes code following loaded skills |
+| goal-clarifier | Defines `task` object with `acceptance_criteria`; persists to agent memory |
+| code-developer | Writes code following loaded skills (isolated in worktree) |
 | test-executor | Runs tests and reports results |
 | quality-reviewer | Reviews code for quality and security |
-| deliverable-evaluator | Extracts `acceptance_criteria` from `task` and evaluates |
+| deliverable-evaluator | Evaluates against `acceptance_criteria`; `type: agent` hook verifies against GC's original |
 
 ## Reference
 
@@ -238,9 +257,9 @@ When you invoke `/dev-workflow`:
 </details>
 
 <details>
-<summary><strong>Skill Reference (39 skills)</strong></summary>
+<summary><strong>Skill Reference (43 skills)</strong></summary>
 
-### Generic Skills (14)
+### Generic Skills (17)
 
 | Skill | Description |
 |-------|-------------|
@@ -257,6 +276,8 @@ When you invoke `/dev-workflow`:
 | task-scaler | Task complexity evaluation |
 | test-execution | Test execution strategy and result reporting |
 | test-patterns | Test code implementation patterns |
+| sequential-test-execution | Sequential test execution strategy |
+| csv-handler | CSV file read/write operations |
 | workflow-patterns | Workflow coordination patterns |
 
 ### PHP Skills (3)
@@ -282,6 +303,7 @@ When you invoke `/dev-workflow`:
 | requirement-analyzer | CakePHP requirements |
 | test-case-designer | Test case design |
 | test-validator | Test quality validation |
+| controller-early-return | Controller early return patterns |
 
 ### TypeScript Skills (10)
 
@@ -292,27 +314,35 @@ When you invoke `/dev-workflow`:
 | typescript-nextjs/* | Next.js patterns (3 skills) |
 | typescript-react-query/patterns | TanStack Query patterns |
 | typescript-zustand/patterns | Zustand state patterns |
+| typescript-react/structural-integrity | React structural integrity patterns |
 
 </details>
 
 <details>
 <summary><strong>Hook Usage Matrix (Advanced)</strong></summary>
 
-### Agent Hooks
+### Settings.json Hooks (project-level)
 
-| Agent | PreToolUse | SubagentStop | Stop |
-|-------|:----------:|:------------:|:----:|
-| quick-classifier | - | - | - |
-| goal-clarifier | - | ✅️ | - |
-| task-scale-evaluator | - | ✅️ | ✅️ |
-| design-architect | - | ✅️ | - |
-| code-developer | - | ✅️ | ✅️ |
-| test-developer | - | - | - |
-| test-executor | - | ✅️ | ✅️ |
-| test-failure-debugger | - | ✅️ | - |
-| quality-reviewer | - | ✅️ | ✅️ |
-| deliverable-evaluator | - | ✅️ | ✅️ |
-| doc-updater | - | - | - |
+| Event | Hook Type | Purpose |
+|-------|-----------|---------|
+| SubagentStart (goal-clarifier) | `type: command` | Inject session_id for acceptance criteria persistence |
+| SubagentStop (goal-clarifier) | `type: agent` | Verify criteria quality against codebase |
+| SubagentStop (task-scale-evaluator) | `type: agent` | Verify scale analysis accuracy |
+| SubagentStop (code-developer) | `type: agent` | Verify implementation against codebase |
+| SubagentStop (test-executor) | `type: agent` | Verify test results against actual output |
+| SubagentStop (quality-reviewer) | `type: agent` | Verify review findings against actual code |
+| SubagentStop (deliverable-evaluator) | `type: agent` | Verify verdict against GC's original criteria |
+
+### Agent Stop Hooks (frontmatter)
+
+| Agent | Stop Hook |
+|-------|:---------:|
+| goal-clarifier | ✅️ |
+| task-scale-evaluator | ✅️ |
+| code-developer | ✅️ |
+| test-executor | ✅️ |
+| quality-reviewer | ✅️ |
+| deliverable-evaluator | ✅️ |
 
 ### Skill Hooks
 
@@ -322,8 +352,9 @@ When you invoke `/dev-workflow`:
 | typescript/coding-standards | ✅️ | ESLint check |
 
 **Architecture Principle:**
+- **`type: agent` hooks**: Spawn verification sub-agents with Read/Grep/Glob/Bash access to inspect actual codebase state
 - **Skills**: Provide patterns and conventions; project-specific rules come from CLAUDE.md
-- **Agents**: Chain control only (SubagentStop, Stop) - no rule-based hooks
+- **GC-DE Bridge**: SubagentStart injects session_id → GC persists criteria → DE hook reads and verifies no drift
 
 </details>
 
@@ -352,5 +383,5 @@ MIT License - See [LICENSE](LICENSE) file for details.
 
 ---
 
-**Version**: 3.0.0
-**Last Updated**: 2026-02-12
+**Version**: 4.0.0
+**Last Updated**: 2026-03-17

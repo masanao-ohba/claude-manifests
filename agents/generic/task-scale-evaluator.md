@@ -3,6 +3,7 @@ name: task-scale-evaluator
 description: Evaluates task scale and proposes workflow structure
 tools: Read, Grep, Glob
 model: inherit
+memory: project
 color: cyan
 skills:
   - task-scaler

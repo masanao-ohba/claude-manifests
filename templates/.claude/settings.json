@@ -1,72 +1,85 @@
 {
-  "$schema": "https://schema.claude.com/settings.json",
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "_comment": "Project-level settings for Claude Code Agent Orchestration",
 
   "hooks": {
-    "SubagentStop": [
+    "SubagentStart": [
       {
-        "_comment": "Verify goal-clarifier output quality",
+        "_comment": "Inject session_id into goal-clarifier for acceptance criteria persistence",
         "matcher": "goal-clarifier",
         "hooks": [
           {
-            "type": "prompt",
+            "type": "command",
+            "command": "bash -c 'INPUT=$(cat); SID=$(echo \"$INPUT\" | jq -r .session_id); echo \"{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"SubagentStart\\\",\\\"additionalContext\\\":\\\"Save finalized acceptance criteria to .claude/agent-memory/goal-clarifier/${SID}.md\\\"}}\"'"
+          }
+        ]
+      }
+    ],
+
+    "SubagentStop": [
+      {
+        "_comment": "Verify goal-clarifier acceptance criteria quality against codebase",
+        "matcher": "goal-clarifier",
+        "hooks": [
+          {
+            "type": "agent",
             "once": true,
-            "prompt": "Verify goal clarity before returning:\n1. Are acceptance criteria SMART (Specific, Measurable, Achievable, Relevant)?\n2. Are there any remaining ambiguous requirements?\n3. Is the acceptance criteria measurable and verifiable?\n\nReturn the complete `task` object (including acceptance_criteria).\nThis task object will be passed to task-scale-evaluator and then used for team task creation."
+            "prompt": "Read the acceptance criteria file from .claude/agent-memory/goal-clarifier/. Find the file matching this session. For each criterion, use Grep/Glob to verify that referenced files, components, or endpoints exist in the codebase. Check that each verification method is executable (not vague like 'works correctly'). If any criterion references non-existent targets or has unexecutable verification, respond {\"ok\": false, \"reason\": \"...\"}. Otherwise {\"ok\": true}."
           }
         ]
       },
       {
-        "_comment": "Verify deliverable-evaluator provides verdict",
+        "_comment": "Verify deliverable-evaluator verdict against original acceptance criteria",
         "matcher": "deliverable-evaluator",
         "hooks": [
           {
-            "type": "prompt",
+            "type": "agent",
             "once": true,
-            "prompt": "Final deliverable evaluation:\nFor EACH acceptance criterion:\n1. Was it achieved? (PASS/FAIL)\n2. What evidence supports this?\n\nOverall verdict: PASS (all high-priority pass) or FAIL (any high-priority fails)\n\nROUTING:\n- If PASS → Return verdict to caller for team cleanup\n- If FAIL → Specify which areas need fixes\n\nReturn: verdict, criteria_results, recommendations."
+            "prompt": "Read the original acceptance criteria from .claude/agent-memory/goal-clarifier/. Compare against the criteria that deliverable-evaluator actually evaluated. Check: (1) All original criteria are present (none dropped). (2) Criteria text has not been modified. (3) For each PASS verdict, verify evidence by reading the referenced files. If criteria were dropped, modified, or evidence is unverifiable, respond {\"ok\": false, \"reason\": \"...\"}. Otherwise {\"ok\": true}."
           }
         ]
       },
       {
-        "_comment": "Verify code-developer task completion",
+        "_comment": "Verify code-developer implementation against codebase",
         "matcher": "code-developer",
         "hooks": [
           {
-            "type": "prompt",
+            "type": "agent",
             "once": true,
-            "prompt": "Verify code-developer task completion:\n1. All required functionality implemented?\n2. Code follows project patterns?\n3. No obvious bugs or issues?\n4. Tests updated/created if needed?\n\nReturn: files modified, key changes, any issues."
+            "prompt": "Read the files listed in the implementation report. Verify: (1) Files exist and contain the described changes. (2) No syntax errors (check for obvious issues). (3) No hardcoded credentials or obvious security issues (grep for patterns like password=, secret=, api_key=). If any check fails, respond {\"ok\": false, \"reason\": \"...\"}. Otherwise {\"ok\": true}."
           }
         ]
       },
       {
-        "_comment": "Verify test-executor provides actionable results",
+        "_comment": "Verify test-executor results against actual test output",
         "matcher": "test-executor",
         "hooks": [
           {
-            "type": "prompt",
+            "type": "agent",
             "once": true,
-            "prompt": "Analyze test execution results:\n1. How many tests passed/failed?\n2. What types of failures (ERROR vs FAILURE)?\n3. Should delegate to test-failure-debugger?\n\nReturn structured test results."
+            "prompt": "Verify test execution results. Check if test output files or logs exist. Compare the reported pass/fail counts against any available test output. If tests were not actually executed or results are misreported, respond {\"ok\": false, \"reason\": \"...\"}. Otherwise {\"ok\": true}."
           }
         ]
       },
       {
-        "_comment": "Verify quality-reviewer provides comprehensive review",
+        "_comment": "Verify quality-reviewer findings against actual code",
         "matcher": "quality-reviewer",
         "hooks": [
           {
-            "type": "prompt",
+            "type": "agent",
             "once": true,
-            "prompt": "Verify review is comprehensive:\n1. All critical issues identified?\n2. Security vulnerabilities checked?\n3. Performance concerns noted?\n4. Actionable recommendations provided?\n\nReturn: status, issues by severity, quality score."
+            "prompt": "Read the files that were reviewed. Verify: (1) Identified issues reference real code locations (file:line exists). (2) Check for common anti-patterns that may have been missed (grep for TODO/FIXME, empty catch blocks, console.log in production code). If the review contains false positives or missed critical issues, respond {\"ok\": false, \"reason\": \"...\"}. Otherwise {\"ok\": true}."
           }
         ]
       },
       {
-        "_comment": "Verify task-scale-evaluator returns structured analysis",
+        "_comment": "Verify task-scale-evaluator analysis accuracy",
         "matcher": "task-scale-evaluator",
         "hooks": [
           {
-            "type": "prompt",
+            "type": "agent",
             "once": true,
-            "prompt": "You have completed the scale evaluation.\n\nVerify that you returned a complete analysis with:\n1. task_scale classification\n2. complexity_score\n3. subtasks with dependencies (for medium/large)\n4. parallel_groups (if applicable)\n5. The original task object unchanged\n\nIf the analysis is incomplete → respond {\"ok\": false, \"reason\": \"Missing: <field>\"}.\nOtherwise → respond {\"ok\": true}."
+            "prompt": "Verify the scale analysis is accurate. Use Glob to confirm target files referenced in subtasks exist. Check that the complexity score is reasonable given the actual file count. Verify dependency ordering has no circular references. If the analysis references non-existent files or has invalid dependencies, respond {\"ok\": false, \"reason\": \"...\"}. Otherwise {\"ok\": true}."
           }
         ]
       }

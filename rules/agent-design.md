@@ -16,7 +16,9 @@ Specification for defining agents in `agents/generic/<role>.md`.
 | `model` | No | `sonnet`, `opus`, `haiku`, or `inherit` (default). Use `haiku` for fast/simple agents |
 | `permissionMode` | No | `default`, `acceptEdits`, `dontAsk`, `bypassPermissions`, `plan`, `delegate` |
 | `maxTurns` | No | Maximum agentic turns before stopping |
-| `memory` | No | `user`, `project`, or `local` for cross-session persistent memory |
+| `memory` | No | `user`, `project`, or `local` for cross-session persistent memory. Storage: `~/.claude/agent-memory/<name>/` (user), `.claude/agent-memory/<name>/` (project), `.claude/agent-memory-local/<name>/` (local, gitignored) |
+| `isolation` | No | `worktree` creates a temporary git worktree for the agent to work in isolation. Prevents conflicts during parallel execution |
+| `background` | No | `true` to run agent concurrently with pre-approved permissions. Completion triggers notification |
 | `color` | No | UI display color |
 | `hooks` | No | Lifecycle hooks (`PreToolUse`, `PostToolUse`, `Stop` only; `type: command` only) |
 
@@ -30,6 +32,8 @@ name: agent-name
 description: When Claude should delegate to this agent
 tools: Tool1, Tool2, Tool3
 model: inherit
+memory: project              # user | project | local (optional)
+isolation: worktree          # worktree (optional, for parallel-safe agents)
 color: blue
 skills:
   - code-reviewer

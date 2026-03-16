@@ -77,20 +77,20 @@ Use `Task` tool directly for simple, independent work that needs no coordination
 
 ## Agent Roster
 
-| Agent | Tools | Model | Role |
-|-------|-------|-------|------|
-| **goal-clarifier** | Read, Grep, Glob | inherit | Extract acceptance criteria |
-| **quick-classifier** | Read | haiku | Fast triage (trivial vs non-trivial) |
-| **task-scale-evaluator** | Read, Grep, Glob | inherit | Scale classification, decomposition |
-| **design-architect** | Read, Write, Grep, Glob, WebSearch | inherit | Architecture specs |
-| **code-developer** | Read, Write, Edit, Grep, Glob, Bash | inherit | Production code |
-| **test-developer** | Read, Write, Edit, Grep, Glob, Bash | inherit | Test code |
-| **test-executor** | Read, Bash, Grep | haiku | Test execution |
-| **test-strategist** | Read, Write, Grep, Glob | inherit | Test planning |
-| **test-failure-debugger** | Read, Grep, Glob, Bash, Task | inherit | Root cause analysis |
-| **quality-reviewer** | Read, Grep, Glob, Bash | inherit | Code quality review |
-| **deliverable-evaluator** | Read, Grep, Glob | inherit | PASS/FAIL verdict |
-| **doc-updater** | Read, Write, Edit, Grep, Glob | haiku | Documentation updates |
+| Agent | Tools | Model | Memory | Isolation | Role |
+|-------|-------|-------|--------|-----------|------|
+| **goal-clarifier** | Read, Write, Grep, Glob | inherit | project | — | Extract acceptance criteria |
+| **quick-classifier** | Read | haiku | — | — | Fast triage (trivial vs non-trivial) |
+| **task-scale-evaluator** | Read, Grep, Glob | inherit | project | — | Scale classification, decomposition |
+| **design-architect** | Read, Write, Grep, Glob, WebSearch | inherit | — | — | Architecture specs |
+| **code-developer** | Read, Write, Edit, Grep, Glob, Bash | inherit | — | — | Production code |
+| **test-developer** | Read, Write, Edit, Grep, Glob, Bash | inherit | — | — | Test code |
+| **test-executor** | Read, Bash, Grep | haiku | — | — | Test execution |
+| **test-strategist** | Read, Write, Grep, Glob | inherit | — | — | Test planning |
+| **test-failure-debugger** | Read, Grep, Glob, Bash, Task | inherit | — | — | Root cause analysis |
+| **quality-reviewer** | Read, Grep, Glob, Bash | inherit | — | — | Code quality review |
+| **deliverable-evaluator** | Read, Grep, Glob | inherit | — | — | PASS/FAIL verdict |
+| **doc-updater** | Read, Write, Edit, Grep, Glob | haiku | — | — | Documentation updates |
 
 ---
 

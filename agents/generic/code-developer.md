@@ -3,6 +3,7 @@ name: code-developer
 description: Implements production code (business logic, API, database, frontend) based on acceptance criteria
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: inherit
+isolation: worktree
 color: green
 skills:
   - design-patterns

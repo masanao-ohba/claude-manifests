@@ -87,3 +87,54 @@ Verify mandatory steps before accepting completion:
   }
 }
 ```
+
+## Pattern: Codebase-Aware Verification
+
+Use `type: agent` to verify against actual codebase state (Read, Grep, Glob, Bash):
+
+```json
+{
+  "hooks": {
+    "SubagentStop": [{
+      "matcher": "code-developer",
+      "hooks": [{
+        "type": "agent",
+        "once": true,
+        "prompt": "Read the files listed in the implementation report. Verify files exist and contain the described changes. If any check fails, respond {\"ok\": false, \"reason\": \"...\"}. Otherwise {\"ok\": true}."
+      }]
+    }]
+  }
+}
+```
+
+`type: agent` vs `type: prompt`:
+- **prompt**: Input data alone for judgment (output structure, format validation)
+- **agent**: Tool access for investigation (file existence, test output, security scan)
+
+## Pattern: Acceptance Criteria Bridge (GC → DE)
+
+Persist acceptance criteria via `SubagentStart` context injection + agent memory, then verify at DE completion:
+
+```json
+{
+  "hooks": {
+    "SubagentStart": [{
+      "matcher": "goal-clarifier",
+      "hooks": [{
+        "type": "command",
+        "command": "bash -c 'INPUT=$(cat); SID=$(echo \"$INPUT\" | jq -r .session_id); echo \"{\\\"hookSpecificOutput\\\":{\\\"hookEventName\\\":\\\"SubagentStart\\\",\\\"additionalContext\\\":\\\"Save acceptance criteria to .claude/agent-memory/goal-clarifier/${SID}.md\\\"}}\"'"
+      }]
+    }],
+    "SubagentStop": [{
+      "matcher": "deliverable-evaluator",
+      "hooks": [{
+        "type": "agent",
+        "once": true,
+        "prompt": "Read original acceptance criteria from .claude/agent-memory/goal-clarifier/. Compare against DE evaluation. Verify no criteria were dropped or modified. If drift detected, respond {\"ok\": false, \"reason\": \"...\"}. Otherwise {\"ok\": true}."
+      }]
+    }]
+  }
+}
+```
+
+
