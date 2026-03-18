@@ -71,6 +71,7 @@ Skills are bound to agents via the `skills:` frontmatter field:
 |-------|--------|
 | **goal-clarifier** | requirement-analyzer, acceptance-criteria |
 | **task-scale-evaluator** | task-scaler |
+| **task-router** | delegation-router |
 | **design-architect** | design-patterns |
 | **code-developer** | design-patterns |
 | **test-developer** | test-patterns |

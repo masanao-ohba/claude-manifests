@@ -64,6 +64,13 @@ test-failure-debugger:
     - "Root cause analysis"
     - "Fix recommendations"
 
+test-strategist:
+  domain: "Test strategy and planning"
+  handles_directly:
+    - "Test plan creation"
+    - "Test coverage analysis"
+    - "Test approach recommendations"
+
 quality-reviewer:
   domain: "Code quality assessment"
   handles_directly:
@@ -109,6 +116,10 @@ task_type_routing:
     on_failure: test-failure-debugger
     on_success: quality-reviewer
 
+  test_strategy:
+    primary: test-strategist
+    followup: [test-developer, test-executor]
+
   quality_review:
     primary: quality-reviewer
     on_issues: code-developer
@@ -139,11 +150,11 @@ scale_routing:
     skip: [design-architect]
 
   medium:
-    required: [code-developer, test-executor, quality-reviewer, deliverable-evaluator]
+    required: [code-developer, test-strategist, test-executor, quality-reviewer, deliverable-evaluator]
     optional: [design-architect]
 
   large:
-    required: [design-architect, code-developer, test-executor, quality-reviewer, deliverable-evaluator]
+    required: [design-architect, code-developer, test-strategist, test-executor, quality-reviewer, deliverable-evaluator]
 ```
 
 ### Team Task Dependencies
@@ -279,12 +290,43 @@ never_route:
     exclusive: test-executor
 ```
 
+## Multi-Instance Allocation
+
+```yaml
+multi_instance_allocation:
+  trigger_conditions:
+    - "3+ independent subtasks assigned to same agent type"
+    - "Subtasks touch different areas of codebase (different directories/modules)"
+    - "Each subtask estimated at 50+ lines of changes"
+
+  keep_single_when:
+    - "Subtasks share significant context or state"
+    - "Subtasks have dependencies between them"
+    - "Only 1-2 subtasks for that agent type"
+    - "Subtasks modify the same files"
+
+  naming_convention:
+    single: "<role-name>"           # e.g., "implementer", "tester"
+    multiple: "<role-name>-<N>"     # e.g., "implementer-1", "implementer-2"
+
+  role_name_mapping:
+    code-developer: "implementer"
+    test-developer: "test-writer"
+    test-executor: "tester"
+    quality-reviewer: "reviewer"
+    design-architect: "architect"
+    test-strategist: "test-planner"
+    doc-updater: "doc-writer"
+    test-failure-debugger: "debugger"
+```
+
 ## Integration
 
 ### Used By
 
 ```yaml
 primary_users:
+  - task-router: "Agent/skills assignment and teammate allocation planning"
   - "/dev-workflow command": "Task routing decisions during team orchestration"
 
 secondary_users:

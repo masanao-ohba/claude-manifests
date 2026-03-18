@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Claude Code](https://img.shields.io/badge/Claude-Code-blueviolet)](https://claude.ai/code)
-[![Version](https://img.shields.io/badge/version-4.0.0-blue)](#)
+[![Version](https://img.shields.io/badge/version-4.2.0-blue)](#)
 [![GitHub stars](https://img.shields.io/github/stars/masanao-ohba/claude-manifests?style=social)](https://github.com/masanao-ohba/claude-manifests/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/masanao-ohba/claude-manifests?style=social)](https://github.com/masanao-ohba/claude-manifests/network/members)
 [![GitHub issues](https://img.shields.io/github/issues/masanao-ohba/claude-manifests)](https://github.com/masanao-ohba/claude-manifests/issues)
@@ -178,22 +178,21 @@ flowchart TD
 
     subgraph Execution["⚙️ 実行フェーズ"]
         J -->|trivial| D[直接Task<br/>code-developer]
-        J -->|non-trivial| TC[TeamCreate]
+        J -->|non-trivial| TR[task-router]
+        TR --> TC[TeamCreate]
         TC --> TK[TaskCreate with deps]
-        TK --> L[code-developer]
-        TK --> N[test-executor]
-        TK --> Q[quality-reviewer]
-        N --> O{テスト成功?}
+        TK --> DYN["動的チームメイト<br/>(task-routerの割当に基づく)"]
+        DYN --> O{テスト成功?}
         O -->|No| P[test-failure-debugger]
-        P --> L
+        P --> DYN
     end
 
     subgraph Evaluation["✅ 評価フェーズ"]
         O -->|Yes| R[deliverable-evaluator]
-        Q --> R
+        DYN --> R
         R --> S{基準を<br/>満たす?}
         S -->|No| FIX[修正タスク作成]
-        FIX --> L
+        FIX --> DYN
     end
 
     subgraph Cleanup["📋 クリーンアップ"]
@@ -208,14 +207,14 @@ flowchart TD
     style Cleanup fill:#f3e5f5,stroke:#7b1fa2
 ```
 
-**データフロー**: `task`オブジェクト（`acceptance_criteria`を含む）がGC → TSE → TeamCreateタスク → DEへ渡されます。
+**データフロー**: `task`オブジェクト（`acceptance_criteria`、サブタスクごとの`agent`と`skills`を含む）がGC → TSE → task-router → TeamCreateタスク → DEへ渡されます。
 
 ### 動作の仕組み
 
 `/dev-workflow` を実行すると：
 
 1. **分析**: `goal-clarifier`が`acceptance_criteria`を含む`task`を定義し、`task-scale-evaluator`がスケールを分類してサブタスクに分解
-2. **実行**: 非自明なタスクの場合、`TeamCreate`でチームを作成し、タスク依存関係（`実装 → テスト → レビュー → 評価`）を設定。エージェントはチームメイトとして共有タスクリストからタスクを取得
+2. **実行**: 非自明なタスクの場合、`task-router`がサブタスクごとにエージェントとスキルを割り当て、大規模並列ワークロード向けのマルチインスタンスチームメイトを含むチームメイト配置を計画。その後`TeamCreate`でチームを作成し、ルーティング計画に基づいてチームメイトをスポーン
 3. **品質**: `quality-reviewer`がコードを確認、`deliverable-evaluator`が`acceptance_criteria`を検証
 4. **クリーンアップ**: PASSの場合はチームメイトをシャットダウンしチームを削除。FAILの場合は修正タスクを作成してサイクルを繰り返し
 
@@ -237,13 +236,14 @@ flowchart TD
 ## リファレンス
 
 <details>
-<summary><strong>エージェント一覧（12エージェント）</strong></summary>
+<summary><strong>エージェント一覧（13エージェント）</strong></summary>
 
 | Agent | 責務 | アクション |
 |-------|------|----------|
 | quick-classifier | リクエスト分類 | 直接実行可否の判定 |
 | goal-clarifier | 要件分析 | 達成条件の定義 |
 | task-scale-evaluator | 複雑性評価 | スケール分類・分解 |
+| task-router | エージェントルーティング | エージェント/スキル割当、チームメイト配置計画 |
 | design-architect | アーキテクチャ設計 | 技術設計とパターン選定 |
 | code-developer | コード実装 | スキルに従ったコード記述 |
 | test-developer | テスト実装 | テストコードの記述 |
@@ -365,6 +365,7 @@ flowchart TD
 |-------|-----------|
 | goal-clarifier | requirement-analyzer, acceptance-criteria |
 | task-scale-evaluator | task-scaler |
+| task-router | delegation-router |
 | design-architect | design-patterns |
 | code-developer | design-patterns |
 | test-developer | test-patterns |
@@ -383,5 +384,5 @@ MIT License - 詳細は[LICENSE](LICENSE)ファイルを参照してください
 
 ---
 
-**バージョン**: 4.0.0
-**最終更新日**: 2026-03-17
+**バージョン**: 4.2.0
+**最終更新日**: 2026-03-18

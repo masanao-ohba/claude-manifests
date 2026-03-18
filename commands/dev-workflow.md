@@ -54,7 +54,24 @@ Task:
     [INSERT the complete task object returned by goal-clarifier]
 ```
 
-Wait for the result. TSE returns: `task_scale`, `subtasks`, `parallel_groups`.
+Wait for the result. TSE returns: `task_scale`, `subtasks` (decomposition only, no agent assignments), `parallel_groups`.
+
+### Step 2.5: Route subtasks to agents
+
+For non-trivial tasks, call the Task tool:
+
+```yaml
+Task:
+  subagent_type: task-router
+  description: "Route subtasks to agents"
+  prompt: |
+    Route the following subtasks to appropriate agents and plan teammate allocation.
+
+    ## TSE Output
+    [INSERT the complete evaluation output from task-scale-evaluator]
+```
+
+Wait for the result. task-router returns: subtasks with agent/skills assignments + teammates list.
 
 ---
 
@@ -97,55 +114,33 @@ After code-developer completes, proceed to Phase 3.
 
 #### IF task_scale == small, medium, or large
 
-Create tasks with dependencies:
+For each subtask from TSE output, create a TaskCreate with:
+- subject derived from subtask description
+- description including the subtask details + relevant acceptance criteria
+
+Set up dependencies using TaskUpdate(addBlockedBy) based on TSE's subtask dependencies.
 
 ```yaml
+# For each subtask in evaluation.subtasks:
 TaskCreate:
-  subject: "Implement: [description]"
-  description: "[full task + acceptance criteria]"
-
-TaskCreate:
-  subject: "Run tests"
-  description: "Execute test suite and report results"
-  # After creating, call: TaskUpdate(taskId, addBlockedBy: [implement task ID])
-
-TaskCreate:
-  subject: "Review code quality"
-  description: "Review implemented changes for quality and security"
-  # After creating, call: TaskUpdate(taskId, addBlockedBy: [implement task ID])
-
-TaskCreate:
-  subject: "Evaluate deliverables"
-  description: "Evaluate against acceptance criteria"
-  # After creating, call: TaskUpdate(taskId, addBlockedBy: [test task ID, review task ID])
+  subject: "[subtask.description]"
+  description: "[full context + acceptance criteria relevant to this subtask]"
+  # Then: TaskUpdate(taskId, addBlockedBy: [mapped dependency task IDs])
 ```
 
-For medium/large tasks with subtasks from TSE, create one TaskCreate per subtask. Derive `addBlockedBy` from `evaluation.subtasks[].dependencies` and `evaluation.parallel_groups`.
-
-Spawn teammates in parallel (single response):
+Then spawn teammates as specified by task-router's teammates list.
+For each entry in routing.teammates, spawn one Task:
 
 ```yaml
 Task:
-  subagent_type: code-developer
+  subagent_type: "<teammate.agent>"
   team_name: "dev-workflow"
-  name: "implementer"
-  description: "Implement the feature"
-  prompt: "Check TaskList for assigned tasks and implement them."
-
-Task:
-  subagent_type: test-executor
-  team_name: "dev-workflow"
-  name: "tester"
-  description: "Run tests"
-  prompt: "Check TaskList for assigned tasks and execute tests."
-
-Task:
-  subagent_type: quality-reviewer
-  team_name: "dev-workflow"
-  name: "reviewer"
-  description: "Review code"
-  prompt: "Check TaskList for assigned tasks and review code quality."
+  name: "<teammate.name>"
+  description: "<role description>"
+  prompt: "You are assigned subtasks [teammate.subtask_ids]. Check TaskList for your assigned tasks and implement them."
 ```
+
+Spawn all teammates in a single response for parallelism.
 
 #### Handle test failures
 

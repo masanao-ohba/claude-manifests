@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Claude Code](https://img.shields.io/badge/Claude-Code-blueviolet)](https://claude.ai/code)
-[![Version](https://img.shields.io/badge/version-4.0.0-blue)](#)
+[![Version](https://img.shields.io/badge/version-4.2.0-blue)](#)
 [![GitHub stars](https://img.shields.io/github/stars/masanao-ohba/claude-manifests?style=social)](https://github.com/masanao-ohba/claude-manifests/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/masanao-ohba/claude-manifests?style=social)](https://github.com/masanao-ohba/claude-manifests/network/members)
 [![GitHub issues](https://img.shields.io/github/issues/masanao-ohba/claude-manifests)](https://github.com/masanao-ohba/claude-manifests/issues)
@@ -178,22 +178,21 @@ flowchart TD
 
     subgraph Execution["⚙️ Execution Phase"]
         J -->|trivial| D[Direct Task<br/>code-developer]
-        J -->|non-trivial| TC[TeamCreate]
+        J -->|non-trivial| TR[task-router]
+        TR --> TC[TeamCreate]
         TC --> TK[TaskCreate with deps]
-        TK --> L[code-developer]
-        TK --> N[test-executor]
-        TK --> Q[quality-reviewer]
-        N --> O{Tests Pass?}
+        TK --> DYN["Dynamic Teammates<br/>(per task-router allocation)"]
+        DYN --> O{Tests Pass?}
         O -->|No| P[test-failure-debugger]
-        P --> L
+        P --> DYN
     end
 
     subgraph Evaluation["✅ Evaluation Phase"]
         O -->|Yes| R[deliverable-evaluator]
-        Q --> R
+        DYN --> R
         R --> S{Criteria<br/>Met?}
         S -->|No| FIX[Create fix tasks]
-        FIX --> L
+        FIX --> DYN
     end
 
     subgraph Cleanup["📋 Cleanup Phase"]
@@ -208,14 +207,14 @@ flowchart TD
     style Cleanup fill:#f3e5f5,stroke:#7b1fa2
 ```
 
-**Data Flow**: `task` object (with `acceptance_criteria`) flows from GC → TSE → TeamCreate tasks → DE.
+**Data Flow**: `task` object (with `acceptance_criteria`, per-subtask `agent` and `skills`) flows from GC → TSE → task-router → TeamCreate tasks → DE.
 
 ### How It Works
 
 When you invoke `/dev-workflow`:
 
 1. **Analysis**: `goal-clarifier` defines `task` with `acceptance_criteria`, then `task-scale-evaluator` classifies scale and decomposes into subtasks
-2. **Execution**: For non-trivial tasks, creates a team via `TeamCreate` with task dependencies (`implement → test → review → evaluate`). Agents work as teammates, claiming tasks from the shared task list
+2. **Execution**: For non-trivial tasks, `task-router` assigns agents and skills to each subtask and plans teammate allocation, including multi-instance teammates for large parallel workloads. Then creates a team via `TeamCreate` and spawns teammates per the routing plan
 3. **Quality**: `quality-reviewer` checks code, `deliverable-evaluator` verifies `acceptance_criteria`
 4. **Cleanup**: On PASS, teammates are shut down and team is deleted. On FAIL, fix tasks are created and the cycle repeats
 
@@ -237,13 +236,14 @@ When you invoke `/dev-workflow`:
 ## Reference
 
 <details>
-<summary><strong>Agent Reference (12 agents)</strong></summary>
+<summary><strong>Agent Reference (13 agents)</strong></summary>
 
 | Agent | Responsibility | Action |
 |-------|----------------|--------|
 | quick-classifier | Request classification | Direct execution eligibility |
 | goal-clarifier | Requirement analysis | Acceptance criteria definition |
 | task-scale-evaluator | Complexity assessment | Scale classification, decomposition |
+| task-router | Agent routing | Assign agents/skills, plan teammate allocation |
 | design-architect | Architecture design | Technical design and patterns |
 | code-developer | Code implementation | Write code following skills |
 | test-developer | Test implementation | Write test code |
@@ -365,6 +365,7 @@ When you invoke `/dev-workflow`:
 |-------|-------------|
 | goal-clarifier | requirement-analyzer, acceptance-criteria |
 | task-scale-evaluator | task-scaler |
+| task-router | delegation-router |
 | design-architect | design-patterns |
 | code-developer | design-patterns |
 | test-developer | test-patterns |
@@ -383,5 +384,5 @@ MIT License - See [LICENSE](LICENSE) file for details.
 
 ---
 
-**Version**: 4.0.0
-**Last Updated**: 2026-03-17
+**Version**: 4.2.0
+**Last Updated**: 2026-03-18
